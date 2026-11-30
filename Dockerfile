@@ -1,5 +1,5 @@
 # 실행 스테이지
-FROM eclipse-temurin:17.0.21_9-jre-jammy@sha256:2a9eb226abb654c9d1f91b53cf638d20cb3abb726d1b18a67909c29515545469
+FROM eclipse-temurin:17.0.21.1_2-jre-jammy@sha256:fd8fcfc0a08450cb9989b780d5c2d4e62d10d94bb7a0624e41d5431dc09fbaf9
 
 RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 
