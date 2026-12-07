@@ -89,6 +89,7 @@ class GetPingPongsUseCaseTest {
                     profileImageUrl = "https://example.com/profile.jpg",
                 ),
                 answer = null,
+                isAnswerHidden = true,
             ),
             PingPongDetail(
                 pingPong = PingPong(
@@ -111,6 +112,7 @@ class GetPingPongsUseCaseTest {
                     createdAt = 1500L,
                     updatedAt = 1500L,
                 ),
+                isAnswerHidden = false,
             ),
         )
 
@@ -134,6 +136,7 @@ class GetPingPongsUseCaseTest {
                     profileImageUrl = "https://example.com/profile.jpg",
                 ),
                 answer = null,
+                isAnswerHidden = true,
             ),
             PingPongDetailDto(
                 pingPong = PingPongDto(
@@ -156,6 +159,7 @@ class GetPingPongsUseCaseTest {
                     createdAt = 1500L,
                     updatedAt = 1500L,
                 ),
+                isAnswerHidden = false,
             ),
         )
         assertEquals(expectedItems, result.items)
@@ -281,5 +285,6 @@ class GetPingPongsUseCaseTest {
             profileImageUrl = null,
         ),
         answer = null,
+        isAnswerHidden = false,
     )
 }

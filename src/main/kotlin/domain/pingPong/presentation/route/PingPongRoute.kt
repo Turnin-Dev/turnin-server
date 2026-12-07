@@ -229,7 +229,7 @@ private fun RouteConfig.createAnswerDocs() {
         }
         code(HttpStatusCode.Conflict) {
             description = """
-                이미 답변이 등록된 질문인 경우 (`${PingPongErrorCode.AlreadyAnswered.code}`)
+                이미 답변이 등록된 질문인 경우 (신고 누적으로 숨김 처리된 답변 포함) (`${PingPongErrorCode.AlreadyAnswered.code}`)
 
                 - UI 메시지: "이미 답변한 질문이에요."
             """.trimIndent()
@@ -244,7 +244,9 @@ private fun RouteConfig.getPingPongsDocs() {
 
         - 신고 누적으로 숨김 처리된 질문, 비활성화된 질문자, 조회자와 차단 관계인 질문자의 핑퐁은 목록에서 제외된다.
         - 단, 게시물 작성자가 조회하면 차단 관계인 질문자의 핑퐁(차단 전에 달린 질문)도 포함된다. (작성자가 삭제/신고할 수 있도록)
-        - 답변이 없거나 신고 누적으로 숨김 처리된 경우 `answer`는 `null`이다.
+        - 답변이 없으면 `answer`는 `null`, `isAnswerHidden`은 `false`이다.
+        - 답변이 신고 누적으로 숨김 처리된 경우 `answer`는 `null`, `isAnswerHidden`은 `true`이다. (모든 조회자에게 동일)
+            - 숨김 답변이 남아 있는 동안 새 답변을 등록할 수 없으므로, 앱은 숨김 안내를 표시하고 답변 입력을 막는다.
     """.trimIndent()
     request {
         pathParameter<Long>("userKeywordId") {
