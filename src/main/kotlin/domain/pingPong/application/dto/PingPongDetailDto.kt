@@ -9,11 +9,13 @@ import com.turnin.domain.pingPong.domain.model.PingPongQuestioner
  * @property pingPong 핑퐁
  * @property questioner 질문자 정보
  * @property answer 답변 (답변이 없거나 숨김 처리된 경우 `null`)
+ * @property isAnswerHidden 답변 숨김 여부 (답변이 신고 누적으로 숨김 처리되었는지 여부)
  */
 data class PingPongDetailDto(
     val pingPong: PingPongDto,
     val questioner: PingPongQuestionerDto,
     val answer: PingPongAnswerDto?,
+    val isAnswerHidden: Boolean,
 )
 
 /**
@@ -33,6 +35,7 @@ fun PingPongDetail.toDto(): PingPongDetailDto = PingPongDetailDto(
     pingPong = pingPong.toDto(),
     questioner = questioner.toDto(),
     answer = answer?.toDto(),
+    isAnswerHidden = isAnswerHidden,
 )
 
 fun PingPongQuestioner.toDto(): PingPongQuestionerDto = PingPongQuestionerDto(

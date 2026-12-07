@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
  *
  * @throws [PingPongException.NotUserKeywordOwner] 게시물 작성자가 아닌 사용자가 답변을 등록하려는 경우
  * @throws [PingPongException.CannotAnswerBlockedQuestioner] 질문자와 차단 관계(양방향)인 경우
- * @throws [PingPongException.AlreadyAnswered] 이미 답변이 등록된 질문인 경우
+ * @throws [PingPongException.AlreadyAnswered] 이미 답변이 등록된 질문인 경우 (숨김 처리된 답변이 있는 경우 포함)
  */
 class CreatePingPongAnswerUseCase(
     private val pingPongRepository: PingPongRepository,

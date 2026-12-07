@@ -40,17 +40,23 @@ internal object PingPongMapper {
 
     /**
      * `ping_pong` + `user`(질문자) + `ping_pong_answer`(LEFT JOIN) 조회 결과를 [PingPongDetail]로 변환한다.
+     *
+     * 숨김 처리된 답변은 내용을 노출하지 않고(`answer = null`) 숨김 여부만 표시한다.
      */
-    fun ResultRow.toPingPongDetail(): PingPongDetail =
-        PingPongDetail(
+    fun ResultRow.toPingPongDetail(): PingPongDetail {
+        val hasAnswer = this.getOrNull(PingPongAnswers.id) != null
+        val isAnswerHidden = hasAnswer && this[PingPongAnswers.hiddenAt] != null
+        return PingPongDetail(
             pingPong = this.toPingPong(),
             questioner = PingPongQuestioner(
                 userId = UserId(this[Users.id].value),
                 userName = UserName(this[Users.name]),
                 profileImageUrl = this[Users.profileImageUrl],
             ),
-            answer = this.getOrNull(PingPongAnswers.id)?.let { this.toAnswer() },
+            answer = if (hasAnswer && !isAnswerHidden) this.toAnswer() else null,
+            isAnswerHidden = isAnswerHidden,
         )
+    }
 
     /**
      * `ping_pong` 컬럼을 포함한 조회 결과를 [PingPong]으로 변환한다.
