@@ -543,6 +543,7 @@ class PingPongRouteTest {
                         createdAt = 2000L,
                         updatedAt = 2000L,
                     ),
+                    isAnswerHidden = false,
                 ),
             ),
             nextCursor = 10L,
@@ -563,7 +564,54 @@ class PingPongRouteTest {
                     "\"question\":\"질문 내용\"",
                     "\"userName\":\"질문자\"",
                     "\"answer\":\"답변 내용\"",
+                    "\"isAnswerHidden\":false",
                     "\"nextCursor\":10",
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `핑퐁 목록 조회 - 답변이 숨김 처리된 경우 200과 답변 숨김 여부 true를 반환한다`() = testApplication {
+        coEvery {
+            usecase.getPingPongs(UserId(1L), any(), any(), any())
+        } returns CursorPage(
+            items = listOf(
+                PingPongDetailDto(
+                    pingPong = PingPongDto(
+                        id = 10L,
+                        userKeywordId = 3L,
+                        questionerId = 5L,
+                        question = "질문 내용",
+                        createdAt = 1000L,
+                        updatedAt = 1000L,
+                    ),
+                    questioner = PingPongQuestionerDto(
+                        userId = 5L,
+                        userName = "질문자",
+                        profileImageUrl = null,
+                    ),
+                    answer = null,
+                    isAnswerHidden = true,
+                ),
+            ),
+            nextCursor = null,
+        )
+
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("size" to "1"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { pingPongRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.OK,
+            responseValidator = {
+                containsAll(
+                    "\"question\":\"질문 내용\"",
+                    "\"isAnswerHidden\":true",
                 )
             },
         )

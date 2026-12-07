@@ -507,7 +507,7 @@ class PingPongRepositoryImplTest {
     }
 
     @Test
-    fun `핑퐁 목록 조회 시 답변이 있으면 답변을 함께 반환한다`() = runTest {
+    fun `핑퐁 목록 조회 시 답변이 있으면 답변을 함께 반환하고 숨김 여부는 false로 반환한다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val questionerId = insertUserAndReturnId("2")
@@ -530,10 +530,11 @@ class PingPongRepositoryImplTest {
         assertEquals(answer.id, resultAnswer.id)
         assertEquals(pingPong.id, resultAnswer.pingPongId)
         assertEquals("답변 내용", resultAnswer.answer.value)
+        assertFalse(result.single().isAnswerHidden)
     }
 
     @Test
-    fun `핑퐁 목록 조회 시 답변이 없으면 답변을 null로 반환한다`() = runTest {
+    fun `핑퐁 목록 조회 시 답변이 없으면 답변은 null, 숨김 여부는 false로 반환한다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val questionerId = insertUserAndReturnId("2")
@@ -551,10 +552,11 @@ class PingPongRepositoryImplTest {
 
         // then
         assertNull(result.single().answer)
+        assertFalse(result.single().isAnswerHidden)
     }
 
     @Test
-    fun `핑퐁 목록 조회 시 답변이 숨김 처리되었으면 질문은 반환하고 답변은 null로 반환한다`() = runTest {
+    fun `핑퐁 목록 조회 시 답변이 숨김 처리되었으면 질문은 반환하고 답변은 null, 숨김 여부는 true로 반환한다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val questionerId = insertUserAndReturnId("2")
@@ -579,6 +581,7 @@ class PingPongRepositoryImplTest {
         // then
         assertEquals(pingPong.id, result.single().pingPong.id)
         assertNull(result.single().answer)
+        assertTrue(result.single().isAnswerHidden)
     }
 
     @Test

@@ -72,7 +72,7 @@ class PingPongRepositoryImpl : PingPongRepository {
         size: Int,
         excludeBlockedQuestioners: Boolean,
     ): List<PingPongDetail> = suspendTransaction {
-        // 숨김 처리된 답변은 JOIN 조건에서 제외하여, 질문만 노출되도록 한다.
+        // 숨김 처리된 답변도 JOIN하여 숨김 여부를 표시한다. (답변 내용은 매핑 시 제외)
         val joinQuery = PingPongs
             .innerJoin(
                 otherTable = Users,
@@ -83,7 +83,6 @@ class PingPongRepositoryImpl : PingPongRepository {
                 JoinType.LEFT,
                 PingPongs.id,
                 PingPongAnswers.pingPongId,
-                additionalConstraint = { PingPongAnswers.hiddenAt.isNull() },
             )
 
         joinQuery
@@ -102,6 +101,7 @@ class PingPongRepositoryImpl : PingPongRepository {
                 PingPongAnswers.answer,
                 PingPongAnswers.createdAt,
                 PingPongAnswers.updatedAt,
+                PingPongAnswers.hiddenAt,
             ).where {
                 (PingPongs.userKeywordId eq userKeywordId.value) and PingPongs.questionHiddenAt.isNull()
             }.filterActiveUser()

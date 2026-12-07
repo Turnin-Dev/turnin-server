@@ -11,25 +11,35 @@ import kotlinx.serialization.Serializable
  * @property pingPong 핑퐁
  * @property questioner 질문자 정보
  * @property answer 답변 (답변이 없거나 숨김 처리된 경우 `null`)
+ * @property isAnswerHidden 답변 숨김 여부 (답변이 신고 누적으로 숨김 처리되었는지 여부, `true`이면 `answer`는 `null`이며 새 답변을 등록할 수 없다)
  */
 @Serializable
 data class PingPongDetailResponse(
     val pingPong: PingPongResponse,
     val questioner: PingPongQuestionerResponse,
     val answer: PingPongAnswerResponse?,
+    val isAnswerHidden: Boolean,
 ) {
     companion object {
         val sample = CursorPage(
             items = listOf(
                 PingPongDetailResponse(
+                    pingPong = PingPongResponse.sample.copy(id = 3),
+                    questioner = PingPongQuestionerResponse.sample,
+                    answer = null,
+                    isAnswerHidden = false,
+                ),
+                PingPongDetailResponse(
                     pingPong = PingPongResponse.sample.copy(id = 2),
                     questioner = PingPongQuestionerResponse.sample,
                     answer = null,
+                    isAnswerHidden = true,
                 ),
                 PingPongDetailResponse(
                     pingPong = PingPongResponse.sample,
                     questioner = PingPongQuestionerResponse.sample,
                     answer = PingPongAnswerResponse.sample,
+                    isAnswerHidden = false,
                 ),
             ),
             nextCursor = 1L,
@@ -63,6 +73,7 @@ fun PingPongDetailDto.toResponse() = PingPongDetailResponse(
     pingPong = pingPong.toResponse(),
     questioner = questioner.toResponse(),
     answer = answer?.toResponse(),
+    isAnswerHidden = isAnswerHidden,
 )
 
 fun PingPongQuestionerDto.toResponse() = PingPongQuestionerResponse(
