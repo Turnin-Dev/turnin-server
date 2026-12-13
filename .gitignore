@@ -54,3 +54,6 @@ out/
 
 ### Personal Files ###
 **/docs/cs/
+
+### Seed ###
+**/src/main/kotlin/domain/seed
