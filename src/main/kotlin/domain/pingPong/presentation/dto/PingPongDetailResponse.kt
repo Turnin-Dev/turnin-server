@@ -1,5 +1,6 @@
 package com.turnin.domain.pingPong.presentation.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import com.turnin.common.util.pagination.cursor.CursorPage
 import com.turnin.domain.pingPong.application.dto.PingPongDetailDto
 import com.turnin.domain.pingPong.application.dto.PingPongQuestionerDto
@@ -18,6 +19,8 @@ data class PingPongDetailResponse(
     val pingPong: PingPongResponse,
     val questioner: PingPongQuestionerResponse,
     val answer: PingPongAnswerResponse?,
+    // Swagger 예시는 Jackson으로 변환되어 is 접두사가 빠지므로 이름을 명시한다. (실제 응답은 kotlinx.serialization 사용)
+    @get:JsonProperty("isAnswerHidden")
     val isAnswerHidden: Boolean,
 ) {
     companion object {
