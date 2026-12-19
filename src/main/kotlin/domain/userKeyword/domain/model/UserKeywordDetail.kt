@@ -14,6 +14,7 @@ import com.turnin.common.model.id.UserKeywordId
  * @property keywordName 키워드 명
  * @property description 키워드 내용
  * @property userInfo 사용자 정보 일부 [UserInfo]
+ * @property thoughtEnabled 생각 받기 여부
  * @property createdAt 생성 일자
  * @property updatedAt 수정 일자
  */
@@ -23,6 +24,7 @@ data class UserKeywordDetail(
     val keywordName: KeywordName,
     val description: Description,
     val userInfo: UserInfo,
+    val thoughtEnabled: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
 )

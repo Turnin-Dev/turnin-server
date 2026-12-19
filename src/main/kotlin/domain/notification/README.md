@@ -11,6 +11,7 @@ Friend   ──→ Notification ✅
 Keyword  ──→ Notification ✅
 User     ──→ Notification ✅
 PingPong ──→ Notification ✅
+Thought  ──→ Notification ✅
 
 Notification ──→ Friend   ❌
 Notification ──→ Keyword  ❌
@@ -26,6 +27,7 @@ Notification ──→ User     ❌
 | `NEW_KEYWORD` | 친구의 새 키워드 | 시스템 자동 | ❌ |
 | `PING_PONG_QUESTION` | 내 게시물에 핑퐁 질문 등록 | 시스템 자동 | ❌ |
 | `PING_PONG_ANSWER` | 내 핑퐁 질문에 답변 등록 | 시스템 자동 | ❌ |
+| `THOUGHT` | 내 게시물에 생각 등록 | 시스템 자동 | ❌ |
 | `NOTICE` | 공지사항 | 관리자 수동 | ✅ |
 | `EVENT` | 이벤트 | 관리자 수동 | ✅ |
 
@@ -34,7 +36,7 @@ Notification ──→ User     ❌
 | 알림 유형 | 이동 화면 | URI                                                |
 |---|---|----------------------------------------------------|
 | `FRIEND_REQUEST`, `FRIEND_ACCEPT` | 프로필 화면 | `SCHEME://profile/{userId}`                        |
-| `NEW_KEYWORD`, `PING_PONG_QUESTION`, `PING_PONG_ANSWER` | 키워드 상세 화면 | `SCHEME://keyword_detail/{userKeywordId}/{userId}` |
+| `NEW_KEYWORD`, `PING_PONG_QUESTION`, `PING_PONG_ANSWER`, `THOUGHT` | 키워드 상세 화면 | `SCHEME://keyword_detail/{userKeywordId}/{userId}` |
 | `NOTICE`, `EVENT` | 알림 목록 화면 | `SCHEME://notifications`                           |
 
 ### 딥링크 데이터 구성
@@ -50,7 +52,7 @@ Notification ──→ User     ❌
 |---|---|---|---|
 | `FRIEND_REQUEST`, `FRIEND_ACCEPT` | `USER` | 상대 사용자 ID | - |
 | `NEW_KEYWORD` (FCM만) | `KEYWORD` | 사용자 키워드 ID | `ref_owner_id`: 게시물 작성자 ID, `user_id`: 동일 값 (레거시) |
-| `PING_PONG_QUESTION`, `PING_PONG_ANSWER` | `KEYWORD` | 사용자 키워드 ID | `ref_owner_id`: 게시물 작성자 ID |
+| `PING_PONG_QUESTION`, `PING_PONG_ANSWER`, `THOUGHT` | `KEYWORD` | 사용자 키워드 ID | `ref_owner_id`: 게시물 작성자 ID |
 
 ### 레거시 키
 

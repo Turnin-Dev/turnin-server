@@ -66,6 +66,7 @@ class GetDetailsUseCaseTest {
                 userName = UserName("name"),
                 profileImageUrl = null,
             ),
+            thoughtEnabled = true,
             createdAt = 1000,
             updatedAt = 1000,
         )

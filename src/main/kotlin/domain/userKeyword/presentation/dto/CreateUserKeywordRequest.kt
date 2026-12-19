@@ -11,12 +11,14 @@ import kotlinx.serialization.Serializable
  * @property userId 사용자 ID
  * @property keywordName 키워드 명
  * @property description 키워드 개인 설명
+ * @property thoughtEnabled 생각 받기 여부 (생략 시 `true`)
  */
 @Serializable
 data class CreateUserKeywordRequest(
     val userId: Long,
     val keywordName: String,
     val description: String?,
+    val thoughtEnabled: Boolean = true,
 ) {
     companion object {
         val sample = CreateUserKeywordRequest(
@@ -31,4 +33,5 @@ fun CreateUserKeywordRequest.toDto(): CreateUserKeywordDto = CreateUserKeywordDt
     userId = UserId(this.userId),
     keywordName = keywordName,
     description = DescriptionDto(description),
+    thoughtEnabled = thoughtEnabled,
 )

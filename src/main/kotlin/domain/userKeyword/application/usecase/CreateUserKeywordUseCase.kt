@@ -63,6 +63,7 @@ class CreateUserKeywordUseCase(
                     keyword.id,
                     createUserKeywordDto.userId,
                     createUserKeywordDto.description.toDomain(),
+                    createUserKeywordDto.thoughtEnabled,
                 ).toDto(keyword.name.value)
         }
 

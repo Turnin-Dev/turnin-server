@@ -1,5 +1,6 @@
 package com.turnin.domain.userKeyword.presentation.route
 
+import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
 import com.turnin.common.plugin.AuthenticatedRoute
@@ -7,7 +8,9 @@ import com.turnin.common.plugin.RateLimitToken
 import com.turnin.common.route.Api
 import com.turnin.common.validator.inputValidationAndReturn
 import com.turnin.domain.userKeyword.application.usecase.UserKeywordUseCases
+import com.turnin.domain.userKeyword.exception.UserKeywordErrorCode
 import com.turnin.domain.userKeyword.presentation.dto.CreateUserKeywordRequest
+import com.turnin.domain.userKeyword.presentation.dto.UpdateThoughtEnabledRequest
 import com.turnin.domain.userKeyword.presentation.dto.UpdateUserKeywordRequest
 import com.turnin.domain.userKeyword.presentation.dto.UserKeywordDetailResponse
 import com.turnin.domain.userKeyword.presentation.dto.UserKeywordResponse
@@ -66,6 +69,20 @@ fun AuthenticatedRoute.userKeywordRoutes(route: Api.V1.UserKeyword, usecase: Use
             val updateUserKeywordRequest = call.receive<UpdateUserKeywordRequest>()
             val ownerId = extractUserIdWithToken()
             usecase.update(ownerId.value, updateUserKeywordRequest.toDto())
+            call.respond(HttpStatusCode.OK)
+        }
+
+        patch(route.byId(pathParam = "{userKeywordId}"), { updateThoughtEnabledDocs() }) {
+            val userKeywordIdParam = call.parameters["userKeywordId"]
+                ?.toLongOrNull()
+                .inputValidationAndReturn("사용자 키워드 ID")
+            val ownerId = extractUserIdWithToken()
+            val updateThoughtEnabledRequest = call.receive<UpdateThoughtEnabledRequest>()
+            usecase.updateThoughtEnabled(
+                ownerId,
+                userKeywordIdParam,
+                updateThoughtEnabledRequest.thoughtEnabled,
+            )
             call.respond(HttpStatusCode.OK)
         }
 
@@ -139,6 +156,7 @@ private fun RouteConfig.createUserKeywordDocs() {
     description = """
         사용자 키워드를 생성한다.
 
+        - `thoughtEnabled`(생각 받기 여부)를 생략하면 `true`로 저장한다.
         - Rate Limit: ${RateLimitToken.CREATE_KEYWORD.toPrettyString()}
     """.trimIndent()
     request {
@@ -178,6 +196,46 @@ private fun RouteConfig.updateUserKeywordDocs() {
         }
         code(HttpStatusCode.NotFound) {
             description = "사용자 키워드를 찾지 못하는 경우"
+        }
+    }
+}
+
+private fun RouteConfig.updateThoughtEnabledDocs() {
+    summary = "생각 받기 설정 변경"
+    description = """
+        본인 게시물(사용자 키워드)의 생각 받기 여부를 변경한다.
+
+        - 생각 받기를 꺼도 이미 등록된 생각은 그대로 유지된다.
+    """.trimIndent()
+    request {
+        pathParameter<Long>("userKeywordId") {
+            description = "사용자 키워드 ID"
+        }
+        body<UpdateThoughtEnabledRequest> {
+            description = "생각 받기 설정 변경 요청 바디"
+            example("UpdateThoughtEnabledRequest") {
+                value = UpdateThoughtEnabledRequest.sample
+            }
+        }
+    }
+    response {
+        code(HttpStatusCode.OK) {
+            description = "생각 받기 설정 변경 성공 시"
+        }
+        code(HttpStatusCode.BadRequest) {
+            description = """
+                사용자 키워드 ID가 0 이하인 경우 (`${CommonErrorCode.ValidationDefault.code}`),
+                요청 바디 또는 사용자 키워드 ID 형식이 잘못된 경우 (`${CommonErrorCode.MalformedRequest.code}`)
+
+                - UI 메시지: "요청을 처리할 수 없어요. 잠시 후 다시 시도해 주세요."
+            """.trimIndent()
+        }
+        code(HttpStatusCode.NotFound) {
+            description = """
+                게시물이 없거나, 비활성화되었거나, 본인 게시물이 아닌 경우 (`${UserKeywordErrorCode.UpdateFailed.code}`)
+
+                - UI 메시지: "게시물을 찾을 수 없어요."
+            """.trimIndent()
         }
     }
 }

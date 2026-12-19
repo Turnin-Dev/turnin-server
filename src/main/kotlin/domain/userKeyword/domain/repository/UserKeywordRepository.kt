@@ -86,6 +86,7 @@ interface UserKeywordRepository {
      * @param keywordId 키워드 ID
      * @param userId 사용자 ID
      * @param description 키워드 개인 설명
+     * @param thoughtEnabled 생각 받기 여부
      *
      * @return 생성된 [UserKeyword]를 반환한다.
      */
@@ -93,6 +94,7 @@ interface UserKeywordRepository {
         keywordId: KeywordId,
         userId: UserId,
         description: Description,
+        thoughtEnabled: Boolean = true,
     ): UserKeyword
 
     /**
@@ -106,6 +108,23 @@ interface UserKeywordRepository {
     suspend fun update(
         ownerId: UserId,
         patch: UserKeywordPatch,
+    ): Boolean
+
+    /**
+     * 생각 받기 여부를 변경한다. (비활성화 사용자 키워드 제외)
+     *
+     * 게시물 내용 수정이 아니므로 `updated_at`은 갱신하지 않는다. (탐색의 최근 활동 순 정렬에 영향을 주지 않기 위함)
+     *
+     * @param ownerId 사용자 ID
+     * @param userKeywordId 사용자별 키워드 ID
+     * @param thoughtEnabled 생각 받기 여부
+     *
+     * @return 성공 시 `true`, 대상이 없으면 `false`를 반환한다.
+     */
+    suspend fun updateThoughtEnabled(
+        ownerId: UserId,
+        userKeywordId: UserKeywordId,
+        thoughtEnabled: Boolean,
     ): Boolean
 
     /**

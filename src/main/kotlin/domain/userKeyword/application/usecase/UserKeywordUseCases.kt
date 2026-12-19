@@ -11,6 +11,8 @@ data class UserKeywordUseCases(
     val create: CreateUserKeywordUseCase,
     /** @see UpdateUserKeywordUseCase */
     val update: UpdateUserKeywordUseCase,
+    /** @see UpdateThoughtEnabledUseCase */
+    val updateThoughtEnabled: UpdateThoughtEnabledUseCase,
     /** @see DeleteUserKeywordUseCase */
     val delete: DeleteUserKeywordUseCase,
 )

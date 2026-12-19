@@ -1,0 +1,38 @@
+package com.turnin.common.db.schema
+
+import com.turnin.common.db.BaseEntity
+import com.turnin.common.db.BaseEntityClass
+import com.turnin.common.db.BaseLongIdTable
+import com.turnin.common.db.DatabaseUtils.timestamptz
+import org.jetbrains.exposed.dao.id.EntityID
+import org.jetbrains.exposed.sql.ReferenceOption
+
+/** 생각 엔티티 클래스 (Exposed DSL 방식) */
+object Thoughts : BaseLongIdTable("thought") {
+    const val MAX_CONTENT_LENGTH = 150
+
+    val userKeywordId = reference("user_keyword_id", UserKeywords, onDelete = ReferenceOption.CASCADE)
+    val authorId = reference("author_id", Users, onDelete = ReferenceOption.CASCADE)
+    val content = varchar("content", MAX_CONTENT_LENGTH)
+
+    /** 신고 누적으로 숨김 처리된 시각 */
+    val hiddenAt = timestamptz("hidden_at", setDefault = false).nullable()
+
+    init {
+        // 동일 사용자는 동일 게시물에 생각을 1개만 작성할 수 있다.
+        uniqueIndex("uq_thought_user_keyword_author", userKeywordId, authorId)
+
+        // 게시물별 생각 목록 조회 (id 역순 = 최신순)
+        index("idx_thought_user_keyword_id", false, userKeywordId, id)
+    }
+}
+
+/** 생각 엔티티 클래스 (Exposed DAO/ORM 방식) */
+class ThoughtEntity(id: EntityID<Long>) : BaseEntity(id, Thoughts) {
+    companion object : BaseEntityClass<ThoughtEntity>(Thoughts)
+
+    var userKeywordId by Thoughts.userKeywordId
+    var authorId by Thoughts.authorId
+    var content by Thoughts.content
+    var hiddenAt by Thoughts.hiddenAt
+}

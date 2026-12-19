@@ -102,6 +102,23 @@ class CreateUserKeywordUseCaseTest {
     }
 
     @Test
+    fun `생각 받기를 끄고 생성하면 꺼진 상태로 저장한다`() = runTest {
+        // given
+        coEvery { keywordProvider.findByName(any()) } returns TestExternalKeyword
+        coEvery {
+            userKeywordRepository.create(TestKeywordId, TestUserId, TestDescription, thoughtEnabled = false)
+        } returns TestUserKeyword
+
+        // when
+        usecase(TestCreateUserKeywordDto.copy(thoughtEnabled = false))
+
+        // then
+        coVerify(exactly = 1) {
+            userKeywordRepository.create(TestKeywordId, TestUserId, TestDescription, thoughtEnabled = false)
+        }
+    }
+
+    @Test
     fun `사용자 키워드 개수 제한 도달 시 예외가 발생한다`() = runTest {
         // given
         coEvery {

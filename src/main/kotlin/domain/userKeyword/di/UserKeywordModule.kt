@@ -8,6 +8,7 @@ import com.turnin.domain.userKeyword.application.usecase.DeleteUserKeywordUseCas
 import com.turnin.domain.userKeyword.application.usecase.GetDetailUseCase
 import com.turnin.domain.userKeyword.application.usecase.GetDetailsUseCase
 import com.turnin.domain.userKeyword.application.usecase.GetUserKeywordsUseCase
+import com.turnin.domain.userKeyword.application.usecase.UpdateThoughtEnabledUseCase
 import com.turnin.domain.userKeyword.application.usecase.UpdateUserKeywordUseCase
 import com.turnin.domain.userKeyword.application.usecase.UserKeywordUseCases
 import com.turnin.domain.userKeyword.domain.provider.FriendProvider
@@ -49,11 +50,13 @@ val userKeywordModule = module {
     }
     single { GetUserKeywordsUseCase(get(), get()) }
     single { UpdateUserKeywordUseCase(get(), get()) }
+    single { UpdateThoughtEnabledUseCase(get()) }
     single { DeleteUserKeywordUseCase(get(), get(), get()) }
     single { GetDetailUseCase(get()) }
     single { GetDetailsUseCase(get()) }
     single {
         UserKeywordUseCases(
+            get(),
             get(),
             get(),
             get(),

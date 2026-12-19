@@ -279,6 +279,94 @@ class UserKeywordRepositoryImplTest {
     }
 
     @Test
+    fun `생성 시 생각 받기 여부를 지정하지 않으면 켜진 상태로 조회된다`() = runTest {
+        // given
+        val userId = insertUserAndReturnId("1")
+        val keywordId = insertKeywordAndReturnId(userId, TEST_KEYWORD)
+
+        // when
+        val userKeyword = repository.create(keywordId, userId, TestDescription)
+
+        // then
+        assertEquals(true, repository.getDetailById(userId, userKeyword.id)?.thoughtEnabled)
+    }
+
+    @Test
+    fun `생각 받기를 끄고 생성하면 상세와 목록 모두 꺼진 상태로 조회된다`() = runTest {
+        // given
+        val userId = insertUserAndReturnId("1")
+        val keywordId = insertKeywordAndReturnId(userId, TEST_KEYWORD)
+
+        // when
+        val userKeyword = repository.create(keywordId, userId, TestDescription, thoughtEnabled = false)
+
+        // then
+        assertEquals(false, repository.getDetailById(userId, userKeyword.id)?.thoughtEnabled)
+        assertEquals(listOf(false), repository.getDetailsByUserId(userId, userId).map { it.thoughtEnabled })
+    }
+
+    @Test
+    fun `생각 받기 여부 변경 시 true를 반환하고 수정 일자는 갱신하지 않는다`() = runTest {
+        // given
+        val userId = insertUserAndReturnId("1")
+        val keywordId = insertKeywordAndReturnId(userId, TEST_KEYWORD)
+        val userKeyword = createForTest(userId, keywordId, TestDescription)
+        val originalUpdatedAt = findByIdForTest(userKeyword.id.value)?.updatedAt
+
+        // when
+        val result = repository.updateThoughtEnabled(userId, UserKeywordId(userKeyword.id.value), false)
+
+        // then
+        val updated = findByIdForTest(userKeyword.id.value)
+        assertTrue(result)
+        assertEquals(false, updated?.thoughtEnabled)
+        assertEquals(originalUpdatedAt, updated?.updatedAt)
+    }
+
+    @Test
+    fun `다른 사용자의 생각 받기 여부 변경 시 false를 반환하고 변경하지 않는다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val otherId = insertUserAndReturnId("2")
+        val keywordId = insertKeywordAndReturnId(ownerId, TEST_KEYWORD)
+        val userKeyword = createForTest(ownerId, keywordId, TestDescription)
+
+        // when
+        val result = repository.updateThoughtEnabled(otherId, UserKeywordId(userKeyword.id.value), false)
+
+        // then
+        assertFalse(result)
+        assertEquals(true, findByIdForTest(userKeyword.id.value)?.thoughtEnabled)
+    }
+
+    @Test
+    fun `존재하지 않는 사용자 키워드의 생각 받기 여부 변경 시 false를 반환한다`() = runTest {
+        // given
+        val userId = insertUserAndReturnId("1")
+
+        // when
+        val result = repository.updateThoughtEnabled(userId, UserKeywordId(9999L), false)
+
+        // then
+        assertFalse(result)
+    }
+
+    @Test
+    fun `비활성화된 사용자 키워드의 생각 받기 여부 변경 시 false를 반환한다`() = runTest {
+        // given
+        val userId = insertUserAndReturnId("1")
+        val keywordId = insertKeywordAndReturnId(userId, TEST_KEYWORD)
+        val userKeywordId = UserKeywordId(createForTest(userId, keywordId, TestDescription).id.value)
+        setUserKeywordInactiveForTest(userKeywordId)
+
+        // when
+        val result = repository.updateThoughtEnabled(userId, userKeywordId, false)
+
+        // then
+        assertFalse(result)
+    }
+
+    @Test
     fun `delete 성공 테스트`() = runTest {
         // given
         val userId = insertUserAndReturnId("1")

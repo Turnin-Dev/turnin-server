@@ -17,6 +17,9 @@ enum class NotificationType {
     /** 핑퐁 답변 등록 (질문자에게) */
     PING_PONG_ANSWER,
 
+    /** 다양한 생각 등록 (게시물 작성자에게) */
+    THOUGHT,
+
     /** 공지사항 */
     NOTICE,
 

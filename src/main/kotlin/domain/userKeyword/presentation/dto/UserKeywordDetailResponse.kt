@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
  * @property keywordName 키워드 명
  * @property description 키워드 내용
  * @property userInfo 사용자 정보 일부 [UserInfo]
+ * @property thoughtEnabled 생각 받기 여부
  * @property createdAt 생성 일자
  * @property updatedAt 수정 일자
  */
@@ -24,6 +25,7 @@ data class UserKeywordDetailResponse(
     val keywordName: String,
     val description: String,
     val userInfo: UserInfoResponse,
+    val thoughtEnabled: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
 ) {
@@ -38,6 +40,7 @@ data class UserKeywordDetailResponse(
                 userName = "user",
                 profileImageUrl = "https://www.example.com/image.jpg",
             ),
+            thoughtEnabled = true,
             createdAt = 1697875200L,
             updatedAt = 1697875200L,
         )
@@ -51,6 +54,7 @@ fun UserKeywordDetailDto.toResponse(): UserKeywordDetailResponse =
         keywordName = keywordName,
         description = description,
         userInfo = userInfo.toResponse(),
+        thoughtEnabled = thoughtEnabled,
         createdAt = createdAt,
         updatedAt = updatedAt,
     )
