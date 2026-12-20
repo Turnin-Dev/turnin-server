@@ -47,6 +47,7 @@ assertEquals(expectedCount, result.size)
 - No `if`, loops, or computed expected values in assertions. Write literals.
 - `repeat(n) { insert... }` for setup is fine; computing the expected value from it is not.
 - Simple and repetitive beats clever. KISS over DRY.
+- Exception: user-facing copy that changes often (notification titles and bodies, guidance messages). Do not hardcode it as an expected value; reference the production constant or function so a wording tweak cannot break the test. Keep the inputs literal so wrong or swapped arguments are still caught. Error codes, statuses, and limits are contract values and stay literal.
 
 ```kotlin
 // Bad: hides a bug in the concatenation
@@ -54,6 +55,13 @@ assertEquals(baseUrl + "/u/0/photos", actualUrl)
 
 // Good
 assertEquals("https://example.com/u/0/photos", actualUrl)
+
+// Bad: breaks whenever the wording is tweaked
+assertEquals("새 키워드", command.title)
+
+// Good
+assertEquals(UserKeywordNotificationMessage.TITLE, command.title)
+assertEquals(UserKeywordNotificationMessage.message(senderName = "홍길동"), command.message)
 ```
 
 ## 5. Deterministic
