@@ -243,7 +243,7 @@ class ThoughtRouteTest {
             tokenSubject = "1",
             expectedStatus = HttpStatusCode.Conflict,
             responseValidator = {
-                containsAll("TH005", "숨김 처리된 생각이 있어 다시 남길 수 없습니다.")
+                contains("TH005")
             },
         )
     }

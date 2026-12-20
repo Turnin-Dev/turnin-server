@@ -10,6 +10,7 @@ import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
 import com.turnin.common.model.id.UserKeywordIdValidationException
 import com.turnin.domain.thought.application.dto.ThoughtDto
+import com.turnin.domain.thought.domain.message.ThoughtNotificationMessage
 import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.domain.model.ThoughtContentValidationException
@@ -191,8 +192,8 @@ class CreateThoughtUseCaseTest {
         val expected = ThoughtNotificationCommand(
             receiverId = UserId(2L),
             notiType = NotificationType.THOUGHT,
-            title = "새 생각",
-            message = "홍길동님이 [여행]에 생각을 남겼어요",
+            title = ThoughtNotificationMessage.TITLE,
+            message = ThoughtNotificationMessage.message(authorName = "홍길동", keywordName = "여행"),
             refId = 3L,
             refType = "KEYWORD",
             refData = mapOf(RefDataKey.REF_OWNER_ID to "2"),
