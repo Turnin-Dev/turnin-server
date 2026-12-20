@@ -101,3 +101,13 @@
         - `PK-194`: 핑퐁 제거 작업
     - 앱
         - `PK-195`: 핑퐁 제거 작업
+
+# 롤백 후 재배포 시
+
+생각 기능이 없는 이전 버전으로 롤백한 동안에는 탈퇴하거나 신고된 게시물을 삭제해도 생각이 지워지지 않음. 재배포 후 아래 SQL을 한 번 실행함.
+
+```sql
+DELETE FROM thought t
+WHERE EXISTS (SELECT 1 FROM "user" u WHERE u.id = t.author_id AND u.deleted_at IS NOT NULL)
+   OR EXISTS (SELECT 1 FROM user_keyword uk WHERE uk.id = t.user_keyword_id AND uk.deleted_at IS NOT NULL);
+```
