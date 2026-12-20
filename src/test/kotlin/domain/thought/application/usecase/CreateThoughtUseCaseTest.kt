@@ -21,7 +21,7 @@ import com.turnin.domain.thought.domain.provider.UserKeywordProvider
 import com.turnin.domain.thought.domain.provider.UserProvider
 import com.turnin.domain.thought.domain.repository.ThoughtRepository
 import com.turnin.domain.thought.exception.ThoughtException
-import io.mockk.Called
+import com.turnin.util.db.TestDatabaseFactory
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -34,6 +34,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
 import org.junit.jupiter.api.assertThrows
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,9 +55,20 @@ class CreateThoughtUseCaseTest {
         applicationScope,
     )
 
+    @Before
+    fun setUp() {
+        TestDatabaseFactory.init()
+    }
+
+    @After
+    fun tearDown() {
+        TestDatabaseFactory.cleanUp()
+    }
+
     @Test
     fun `타인의 게시물에 생각을 남기면 저장하고 생성된 생각을 반환한다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery { userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L)) } returns TestTarget
         coEvery {
             thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
@@ -84,6 +97,7 @@ class CreateThoughtUseCaseTest {
     @Test
     fun `게시물을 조회할 수 없으면 게시물 없음 예외가 발생하고 저장과 알림 전송을 하지 않는다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery { userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L)) } returns null
 
         // when, then
@@ -91,13 +105,30 @@ class CreateThoughtUseCaseTest {
             usecase(UserId(1L), 3L, "생각 내용")
         }
         applicationScope.advanceUntilIdle()
-        coVerify { thoughtRepository wasNot Called }
+        coVerify(exactly = 0) {
+            thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
+        }
         coVerify(exactly = 0) { notificationProvider.sendNotification(any()) }
+    }
+
+    @Test
+    fun `게시물이나 작성자가 비활성 상태면 게시물 없음 예외가 발생하고 저장하지 않는다`() = runTest {
+        // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns false
+
+        // when, then
+        assertThrows<ThoughtException.UserKeywordNotFound> {
+            usecase(UserId(1L), 3L, "생각 내용")
+        }
+        coVerify(exactly = 0) {
+            thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
+        }
     }
 
     @Test
     fun `본인 게시물에 생각을 남기면 예외가 발생하고 저장하지 않는다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery {
             userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L))
         } returns TestTarget.copy(ownerId = UserId(1L))
@@ -106,12 +137,15 @@ class CreateThoughtUseCaseTest {
         assertThrows<ThoughtException.CannotWriteOnOwnUserKeyword> {
             usecase(UserId(1L), 3L, "생각 내용")
         }
-        coVerify { thoughtRepository wasNot Called }
+        coVerify(exactly = 0) {
+            thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
+        }
     }
 
     @Test
     fun `생각 받기가 꺼진 게시물에 생각을 남기면 예외가 발생하고 저장하지 않는다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery {
             userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L))
         } returns TestTarget.copy(thoughtEnabled = false)
@@ -120,12 +154,15 @@ class CreateThoughtUseCaseTest {
         assertThrows<ThoughtException.ThoughtDisabled> {
             usecase(UserId(1L), 3L, "생각 내용")
         }
-        coVerify { thoughtRepository wasNot Called }
+        coVerify(exactly = 0) {
+            thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
+        }
     }
 
     @Test
     fun `이미 생각을 남긴 게시물이면 중복 작성 예외가 발생하고 알림을 전송하지 않는다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery { userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L)) } returns TestTarget
         coEvery {
             thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
@@ -143,6 +180,7 @@ class CreateThoughtUseCaseTest {
     @Test
     fun `남긴 생각이 숨김 처리된 게시물이면 재작성 불가 예외가 발생한다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery { userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L)) } returns TestTarget
         coEvery {
             thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
@@ -174,6 +212,7 @@ class CreateThoughtUseCaseTest {
     @Test
     fun `생각 작성 시 게시물 작성자에게 게시물 상세로 이동하는 알림을 전송한다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery {
             userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L))
         } returns ThoughtTarget(ownerId = UserId(2L), keywordName = KeywordName("여행"), thoughtEnabled = true)
@@ -205,6 +244,7 @@ class CreateThoughtUseCaseTest {
     @Test
     fun `생각 작성자 이름을 조회할 수 없으면 알림을 전송하지 않는다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery { userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L)) } returns TestTarget
         coEvery {
             thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))
@@ -222,6 +262,7 @@ class CreateThoughtUseCaseTest {
     @Test
     fun `알림 전송 실패 시에도 생각 작성은 성공으로 처리한다`() = runTest {
         // given
+        coEvery { thoughtRepository.lockActiveTarget(UserKeywordId(3L), UserId(1L)) } returns true
         coEvery { userKeywordProvider.findThoughtTarget(UserId(1L), UserKeywordId(3L)) } returns TestTarget
         coEvery {
             thoughtRepository.create(UserKeywordId(3L), UserId(1L), ThoughtContent("생각 내용"))

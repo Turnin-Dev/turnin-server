@@ -1,6 +1,7 @@
 package com.turnin.domain.thought.application.usecase
 
 import com.turnin.common.db.DatabaseException
+import com.turnin.common.db.suspendTransaction
 import com.turnin.common.firebase.RefDataKey
 import com.turnin.common.firebase.RefType
 import com.turnin.common.model.NotificationType
@@ -11,8 +12,10 @@ import com.turnin.common.validator.ValidatorException
 import com.turnin.domain.thought.application.dto.ThoughtDto
 import com.turnin.domain.thought.application.dto.toDto
 import com.turnin.domain.thought.domain.message.ThoughtNotificationMessage
+import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.domain.model.ThoughtNotificationCommand
+import com.turnin.domain.thought.domain.model.ThoughtTarget
 import com.turnin.domain.thought.domain.provider.NotificationProvider
 import com.turnin.domain.thought.domain.provider.UserKeywordProvider
 import com.turnin.domain.thought.domain.provider.UserProvider
@@ -58,20 +61,12 @@ class CreateThoughtUseCase(
         val userKeywordIdVO = UserKeywordId(userKeywordId)
         val contentVO = ThoughtContent(content)
 
-        val target = userKeywordProvider.findThoughtTarget(authorId, userKeywordIdVO)
-            ?: throw ThoughtException.UserKeywordNotFound()
-        if (target.ownerId == authorId) {
-            throw ThoughtException.CannotWriteOnOwnUserKeyword()
-        }
-        if (!target.thoughtEnabled) {
-            throw ThoughtException.ThoughtDisabled()
-        }
-
         // 게시물당 1인 1개는 DB 유니크 제약으로 보장한다. (동시 요청에도 안전)
-        val thought = try {
-            thoughtRepository.create(userKeywordIdVO, authorId, contentVO)
+        val (target, thought) = try {
+            createThought(userKeywordIdVO, authorId, contentVO)
         } catch (e: DatabaseException.DuplicatedDataException) {
             // 안내 문구를 구분하기 위해, 중복인 경우에만 숨김 여부를 추가로 조회한다.
+            // 저장에 실패한 트랜잭션에서는 조회할 수 없으므로, 트랜잭션이 끝난 뒤 조회한다.
             if (thoughtRepository.existsHidden(userKeywordIdVO, authorId)) {
                 throw ThoughtException.HiddenThoughtExists(e)
             }
@@ -101,6 +96,29 @@ class CreateThoughtUseCase(
         }
 
         return thought.toDto()
+    }
+
+    /** 게시물 확인과 저장을 하나의 트랜잭션으로 처리하여, 그 사이에 게시물 삭제나 탈퇴가 완료되지 않도록 한다. */
+    private suspend fun createThought(
+        userKeywordId: UserKeywordId,
+        authorId: UserId,
+        content: ThoughtContent,
+    ): Pair<ThoughtTarget, Thought> = suspendTransaction {
+        // 대기 후 이미 삭제된 게시물에 저장하지 않도록, 게시물 조회보다 먼저 잠금을 획득한다.
+        if (!thoughtRepository.lockActiveTarget(userKeywordId, authorId)) {
+            throw ThoughtException.UserKeywordNotFound()
+        }
+
+        val target = userKeywordProvider.findThoughtTarget(authorId, userKeywordId)
+            ?: throw ThoughtException.UserKeywordNotFound()
+        if (target.ownerId == authorId) {
+            throw ThoughtException.CannotWriteOnOwnUserKeyword()
+        }
+        if (!target.thoughtEnabled) {
+            throw ThoughtException.ThoughtDisabled()
+        }
+
+        target to thoughtRepository.create(userKeywordId, authorId, content)
     }
 }
 

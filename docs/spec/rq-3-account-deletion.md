@@ -87,10 +87,11 @@
         2. 알림/FCM 토큰 삭제, 공지 읽음 기록 삭제
         3. 친구 관계 삭제
         4. 차단 삭제
-        5. 핑퐁 삭제, 생각 삭제
+        5. 핑퐁 삭제
         6. 게시물 처리: 신고 안 됨 → 삭제, 남은 게시물 (신고됨) → 비활성화 + 삭제 시각 기록 (`softDeleteAll`)
         7. 소셜 식별자 변조, 사용자 비활성화 및 비식별화
-        8. (트랜잭션 밖) 프로필 사진 파일 삭제
+        8. 생각 삭제 (동시에 작성 중이던 생각까지 지우기 위해 비활성화 이후 실행)
+        9. (트랜잭션 밖) 프로필 사진 파일 삭제
     - 1년 후 파기: `HardDeleteExpiredUserKeywordsBatch` → `HardDeleteExpiredUserKeywordsUseCase`, 이어서 `HardDeleteExpiredAccountsBatch` → `HardDeleteExpiredAccountsUseCase`
     - DB 제약:
         - `report.reported_user_keyword_id`는 `ON DELETE RESTRICT`이므로 신고된 게시물은 신고 내역보다 먼저 삭제할 수 없음.

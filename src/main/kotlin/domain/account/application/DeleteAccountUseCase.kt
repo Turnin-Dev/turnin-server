@@ -68,14 +68,15 @@ class DeleteAccountUseCase(
             blockDeletionSupportApi.deleteAll(userIDVO)
             // 핑퐁은 신고 여부와 관계없이 즉시 삭제한다. (신고된 핑퐁은 content_report 스냅샷으로 보관된다)
             pingPongDeletionSupportApi.deleteAllByUserId(userIDVO)
-            // 사용자와 신고된 게시물은 행이 남아 CASCADE가 실행되지 않으므로, 생각을 명시적으로 삭제한다.
-            thoughtDeletionSupportApi.deleteAllByUserId(userIDVO)
             // 게시물은 신고 데이터와의 연계에 필요한 것(신고된 게시물)만 Soft Delete 하여 남기고, 나머지는 삭제한다.
             // TODO: 사용자, 키워드 비활성화 시 필요없는 부분은 전부 null혹은 빈 문자열로 바꾸는 것을 고려해야 함.
             userKeywordDeletionSupportApi.deleteUnreportedByUserId(userIDVO)
             userKeywordDeletionSupportApi.softDeleteAll(userIDVO)
             userDeletionSupportApi.anonymizeProviderId(userIDVO, user.providerId)
             userDeletionSupportApi.deactivate(userIDVO)
+            // 사용자와 신고된 게시물은 행이 남아 CASCADE가 실행되지 않으므로, 생각을 명시적으로 삭제한다.
+            // 동시에 작성 중이던 생각까지 삭제하기 위해 반드시 게시물과 사용자를 비활성화한 뒤에 삭제한다.
+            thoughtDeletionSupportApi.deleteAllByUserId(userIDVO)
 
             // 트랜잭션 외부에서 필요한 데이터 반환
             user.profileImageUrl

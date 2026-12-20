@@ -17,8 +17,29 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.or
+import org.jetbrains.exposed.sql.vendors.ForUpdateOption
 
 class ThoughtRepositoryImpl : ThoughtRepository {
+    override suspend fun lockActiveTarget(
+        userKeywordId: UserKeywordId,
+        authorId: UserId,
+    ): Boolean = suspendTransaction {
+        // FOR SHARE: 비활성화(UPDATE)와 삭제는 막고, 다른 작성 요청의 FOR SHARE와는 충돌하지 않는다.
+        // 교착 상태를 피하기 위해 탈퇴와 같은 순서(게시물 → 사용자)로 잠근다.
+        val isUserKeywordActive = UserKeywords
+            .select(UserKeywords.id)
+            .where { (UserKeywords.id eq userKeywordId.value) and (UserKeywords.isActive eq true) }
+            .forUpdate(ForUpdateOption.PostgreSQL.ForShare)
+            .any()
+
+        isUserKeywordActive &&
+            Users
+                .select(Users.id)
+                .where { (Users.id eq authorId.value) and (Users.isActive eq true) }
+                .forUpdate(ForUpdateOption.PostgreSQL.ForShare)
+                .any()
+    }
+
     override suspend fun create(
         userKeywordId: UserKeywordId,
         authorId: UserId,
