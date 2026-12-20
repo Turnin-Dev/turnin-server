@@ -6,6 +6,7 @@ import com.turnin.common.db.schema.Users
 import com.turnin.common.db.suspendTransaction
 import com.turnin.common.db.updateWithTimestamp
 import com.turnin.common.firebase.toStringKeyMap
+import com.turnin.common.model.NotificationType
 import com.turnin.common.model.id.NotificationId
 import com.turnin.common.model.id.UserId
 import com.turnin.domain.notification.domain.model.Notification
@@ -16,6 +17,7 @@ import com.turnin.domain.notification.infrastructure.mapper.NotificationMapper.t
 import org.jetbrains.exposed.dao.id.EntityID
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
@@ -45,10 +47,10 @@ class NotificationRepositoryImpl : NotificationRepository {
     ): List<Notification> =
         suspendTransaction {
             // 개인 알림 조건 + 브로드캐스트 알림 조건
-            val condition = (
-                (Notifications.userId eq userId.value) or
-                    (Notifications.isBroadcast eq true)
-            ).let { base ->
+            val visible = (Notifications.userId eq userId.value) or (Notifications.isBroadcast eq true)
+
+            // 서버가 아는 유형만 조회한다. (서버 롤백 시, 신버전이 저장한 유형 때문에 목록 전체가 실패하는 것을 방지)
+            val condition = (visible and (Notifications.notiType inList NotificationType.entries)).let { base ->
                 if (cursor != null) {
                     base and (Notifications.id less cursor)
                 } else {
