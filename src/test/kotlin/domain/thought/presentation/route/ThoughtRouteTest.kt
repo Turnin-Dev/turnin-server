@@ -1,6 +1,5 @@
 package com.turnin.domain.thought.presentation.route
 
-import com.turnin.common.exception.ApiException
 import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.id.UserId
 import com.turnin.common.route.Api
@@ -250,12 +249,7 @@ class ThoughtRouteTest {
 
     @Test
     fun `생각 작성 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
-        val expectedException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
-        coEvery { usecase.create(UserId(1L), any(), any()) } throws expectedException
+        coEvery { usecase.create(UserId(1L), any(), any()) } throws RuntimeException("unexpected error")
 
         testPostEndpoint(
             endpoint = route.byUserKeyword("3"),
@@ -268,10 +262,7 @@ class ThoughtRouteTest {
             tokenSubject = "1",
             expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedException.errorCode.code,
-                    expectedException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }

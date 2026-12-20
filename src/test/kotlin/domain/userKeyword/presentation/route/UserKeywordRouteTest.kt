@@ -459,8 +459,9 @@ class UserKeywordRouteTest {
     @Test
     fun `생각 받기 설정 변경 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         val route = Api.V1.UserKeyword
-        val expectedException = TestApiException("error!")
-        coEvery { userKeywordUseCases.updateThoughtEnabled(UserId(1L), any(), any()) } throws expectedException
+        coEvery {
+            userKeywordUseCases.updateThoughtEnabled(UserId(1L), any(), any())
+        } throws RuntimeException("unexpected error")
 
         testPatchEndpoint(
             endpoint = route.byId("3"),
@@ -473,10 +474,7 @@ class UserKeywordRouteTest {
             tokenSubject = "1",
             expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedException.errorCode.code,
-                    expectedException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
