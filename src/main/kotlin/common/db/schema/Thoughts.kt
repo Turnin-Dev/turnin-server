@@ -24,6 +24,8 @@ object Thoughts : BaseLongIdTable("thought") {
 
         // 게시물별 생각 목록 조회 (id 역순 = 최신순)
         index("idx_thought_user_keyword_id", false, userKeywordId, id)
+
+        // authorId 단독 조건(계정 삭제)은 인덱스가 없어 seq scan 된다. 내가 남긴 생각 조회(RQ-36) 추가 시 작성자 인덱스를 함께 추가한다.
     }
 }
 

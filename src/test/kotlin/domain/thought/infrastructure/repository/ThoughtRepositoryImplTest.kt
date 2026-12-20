@@ -190,6 +190,72 @@ class ThoughtRepositoryImplTest {
         assertFalse(result)
     }
 
+    @Test
+    fun `사용자 관련 생각 전체 삭제 시 사용자가 다른 게시물에 남긴 생각이 삭제된다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+
+        // when
+        repository.deleteAllByUserId(authorId)
+
+        // then
+        assertEquals(0L, countThoughts())
+    }
+
+    @Test
+    fun `사용자 관련 생각 전체 삭제 시 사용자의 게시물에 달린 생각이 삭제된다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+
+        // when
+        repository.deleteAllByUserId(ownerId)
+
+        // then
+        assertEquals(0L, countThoughts())
+    }
+
+    @Test
+    fun `사용자 관련 생각 전체 삭제 시 관련 없는 생각은 유지된다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val targetUserId = insertUserAndReturnId("3")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+
+        // when
+        repository.deleteAllByUserId(targetUserId)
+
+        // then
+        assertEquals(1L, countThoughts())
+    }
+
+    @Test
+    fun `게시물별 생각 전체 삭제 시 다른 게시물의 생각은 유지하고 해당 게시물의 생각만 삭제한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val targetUserKeywordId = insertUserKeywordAndReturnId(ownerId, "target")
+        val otherUserKeywordId = insertUserKeywordAndReturnId(ownerId, "other")
+        repository.create(targetUserKeywordId, authorId, ThoughtContent("생각"))
+        val otherThought = repository.create(otherUserKeywordId, authorId, ThoughtContent("생각"))
+
+        // when
+        repository.deleteAllByUserKeywordId(targetUserKeywordId)
+
+        // then
+        val remainingIds = TestDatabaseFactory.dbQuery {
+            Thoughts.selectAll().map { it[Thoughts.id].value }
+        }
+        assertEquals(listOf(otherThought.id.value), remainingIds)
+    }
+
     private suspend fun hideThought(userKeywordId: UserKeywordId, authorId: UserId) = TestDatabaseFactory.dbQuery {
         Thoughts.update({
             (Thoughts.userKeywordId eq userKeywordId.value) and (Thoughts.authorId eq authorId.value)

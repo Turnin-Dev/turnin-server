@@ -12,7 +12,11 @@ import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.domain.repository.ThoughtRepository
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toDomain
 import org.jetbrains.exposed.dao.id.EntityID
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.or
 
 class ThoughtRepositoryImpl : ThoughtRepository {
     override suspend fun create(
@@ -41,5 +45,20 @@ class ThoughtRepositoryImpl : ThoughtRepository {
                     Thoughts.hiddenAt.isNotNull()
             }.limit(1)
             .any()
+    }
+
+    override suspend fun deleteAllByUserId(userId: UserId): Unit = suspendTransaction {
+        // 작성자 조건(author_id)은 인덱스가 없어 seq scan 된다. (Thoughts 주석 참고)
+        val userKeywordIdsOfUser = UserKeywords
+            .select(UserKeywords.id)
+            .where { UserKeywords.userId eq userId.value }
+
+        Thoughts.deleteWhere {
+            (authorId eq userId.value) or (userKeywordId inSubQuery userKeywordIdsOfUser)
+        }
+    }
+
+    override suspend fun deleteAllByUserKeywordId(userKeywordId: UserKeywordId): Unit = suspendTransaction {
+        Thoughts.deleteWhere { Thoughts.userKeywordId eq userKeywordId.value }
     }
 }

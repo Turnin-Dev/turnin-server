@@ -36,4 +36,21 @@ interface ThoughtRepository {
         userKeywordId: UserKeywordId,
         authorId: UserId,
     ): Boolean
+
+    /**
+     * 사용자와 관련된 생각을 전부 삭제한다.
+     *
+     * - 사용자가 다른 게시물에 남긴 생각
+     * - 사용자의 게시물(사용자 키워드)에 달린 모든 생각
+     *
+     * @param userId 사용자 ID
+     */
+    suspend fun deleteAllByUserId(userId: UserId)
+
+    /**
+     * 게시물(사용자 키워드)에 달린 생각을 전부 삭제한다.
+     *
+     * @param userKeywordId 사용자 키워드(게시물) ID
+     */
+    suspend fun deleteAllByUserKeywordId(userKeywordId: UserKeywordId)
 }

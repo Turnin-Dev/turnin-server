@@ -4,8 +4,10 @@ import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
 import com.turnin.domain.userKeyword.domain.provider.PingPongProvider
 import com.turnin.domain.userKeyword.domain.provider.ReportProvider
+import com.turnin.domain.userKeyword.domain.provider.ThoughtProvider
 import com.turnin.domain.userKeyword.domain.repository.UserKeywordRepository
 import com.turnin.util.db.TestDatabaseFactory
+import io.mockk.Called
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -22,13 +24,14 @@ class DeleteUserKeywordUseCaseTest {
     private val userKeywordRepository = mockk<UserKeywordRepository>()
     private val reportProvider = mockk<ReportProvider>()
     private val pingPongProvider = mockk<PingPongProvider>()
+    private val thoughtProvider = mockk<ThoughtProvider>()
     private lateinit var usecase: DeleteUserKeywordUseCase
 
     @Before
     fun setUp() {
         TestDatabaseFactory.init()
 
-        usecase = DeleteUserKeywordUseCase(userKeywordRepository, reportProvider, pingPongProvider)
+        usecase = DeleteUserKeywordUseCase(userKeywordRepository, reportProvider, pingPongProvider, thoughtProvider)
     }
 
     @After
@@ -42,6 +45,7 @@ class DeleteUserKeywordUseCaseTest {
         coEvery { reportProvider.existsByUserKeywordId(TestUserKeywordId) } returns true
         coEvery { userKeywordRepository.softDelete(TestUserId, TestUserKeywordId) } returns true
         coEvery { pingPongProvider.deleteAllByUserKeywordId(TestUserKeywordId) } just Runs
+        coEvery { thoughtProvider.deleteAllByUserKeywordId(TestUserKeywordId) } just Runs
 
         // when
         val result = usecase(TestUserId, TestUserKeywordId)
@@ -73,6 +77,7 @@ class DeleteUserKeywordUseCaseTest {
         coEvery { reportProvider.existsByUserKeywordId(TestUserKeywordId) } returns true
         coEvery { userKeywordRepository.softDelete(TestUserId, TestUserKeywordId) } returns true
         coEvery { pingPongProvider.deleteAllByUserKeywordId(TestUserKeywordId) } just Runs
+        coEvery { thoughtProvider.deleteAllByUserKeywordId(TestUserKeywordId) } just Runs
 
         // when
         usecase(TestUserId, TestUserKeywordId)
@@ -106,6 +111,34 @@ class DeleteUserKeywordUseCaseTest {
 
         // then
         coVerify(exactly = 0) { pingPongProvider.deleteAllByUserKeywordId(any()) }
+    }
+
+    @Test
+    fun `신고 내역이 있는 게시물이 Soft Delete 되면 게시물의 생각을 삭제한다`() = runTest {
+        // given
+        coEvery { reportProvider.existsByUserKeywordId(TestUserKeywordId) } returns true
+        coEvery { userKeywordRepository.softDelete(TestUserId, TestUserKeywordId) } returns true
+        coEvery { pingPongProvider.deleteAllByUserKeywordId(TestUserKeywordId) } just Runs
+        coEvery { thoughtProvider.deleteAllByUserKeywordId(TestUserKeywordId) } just Runs
+
+        // when
+        usecase(TestUserId, TestUserKeywordId)
+
+        // then
+        coVerify(exactly = 1) { thoughtProvider.deleteAllByUserKeywordId(TestUserKeywordId) }
+    }
+
+    @Test
+    fun `신고 내역이 있는 게시물의 Soft Delete에 실패하면 생각을 삭제하지 않는다`() = runTest {
+        // given: 본인 게시물이 아니거나 존재하지 않아 Soft Delete 되지 않는 경우
+        coEvery { reportProvider.existsByUserKeywordId(TestUserKeywordId) } returns true
+        coEvery { userKeywordRepository.softDelete(TestUserId, TestUserKeywordId) } returns false
+
+        // when
+        usecase(TestUserId, TestUserKeywordId)
+
+        // then
+        coVerify { thoughtProvider wasNot Called }
     }
 
     companion object {
