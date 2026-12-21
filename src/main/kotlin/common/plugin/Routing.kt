@@ -35,6 +35,8 @@ import com.turnin.domain.pingPong.application.usecase.PingPongUseCases
 import com.turnin.domain.pingPong.presentation.route.pingPongRoutes
 import com.turnin.domain.report.application.usecase.ReportUseCases
 import com.turnin.domain.report.presentation.route.reportRoutes
+import com.turnin.domain.thought.application.usecase.ThoughtUseCases
+import com.turnin.domain.thought.presentation.route.thoughtRoutes
 import com.turnin.domain.user.application.usecase.UserUseCases
 import com.turnin.domain.user.presentation.route.userRoutes
 import com.turnin.domain.userKeyword.application.usecase.UserKeywordUseCases
@@ -63,6 +65,7 @@ fun Application.configureRouting() {
     val keywordUseCases by inject<KeywordUseCases>()
     val userKeywordUseCases by inject<UserKeywordUseCases>()
     val pingPongUseCases by inject<PingPongUseCases>()
+    val thoughtUseCases by inject<ThoughtUseCases>()
     val reportUseCases by inject<ReportUseCases>()
     val contentReportUseCases by inject<ContentReportUseCases>()
     val friendUseCases by inject<FriendUseCases>()
@@ -92,6 +95,7 @@ fun Application.configureRouting() {
                         keywordRoutes(route = Api.V1.Keyword, usecase = keywordUseCases)
                         userKeywordRoutes(route = Api.V1.UserKeyword, usecase = userKeywordUseCases)
                         pingPongRoutes(route = Api.V1.PingPong, usecase = pingPongUseCases)
+                        thoughtRoutes(route = Api.V1.Thought, usecase = thoughtUseCases)
                         reportRoutes(route = Api.V1.Report, usecase = reportUseCases)
                         contentReportRoutes(route = Api.V1.ContentReport, usecase = contentReportUseCases)
                         friendRoutes(route = Api.V1.Friend, usecase = friendUseCases)

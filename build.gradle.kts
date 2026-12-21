@@ -135,6 +135,7 @@ val koinTestPatterns = listOf(
 val postgresTestPatterns = listOf(
     "**/CreateContentReportUseCaseIntegrationTest.class",
     "**/ContentReportRepositoryImplTest.class",
+    "**/CreateThoughtUseCaseIntegrationTest.class",
     "**/DiscoverRepositoryImplTest.class",
     "**/FeedRepositoryImplTest.class",
 )

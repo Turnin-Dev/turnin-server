@@ -16,6 +16,7 @@ import com.turnin.domain.userKeyword.application.usecase.UserKeywordUseCases
 import com.turnin.domain.userKeyword.domain.model.Description
 import com.turnin.domain.userKeyword.exception.UserKeywordException
 import com.turnin.domain.userKeyword.presentation.dto.CreateUserKeywordRequest
+import com.turnin.domain.userKeyword.presentation.dto.UpdateThoughtEnabledRequest
 import com.turnin.domain.userKeyword.presentation.dto.UpdateUserKeywordRequest
 import com.turnin.domain.userKeyword.presentation.dto.UserKeywordsResponse
 import com.turnin.domain.userKeyword.presentation.dto.toDto
@@ -24,6 +25,7 @@ import com.turnin.util.TestClientFactory.createTestClient
 import com.turnin.util.testGetEndpoint
 import com.turnin.util.testPatchEndpoint
 import com.turnin.util.testPlugin
+import com.turnin.util.testPostEndpoint
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -36,9 +38,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.Test
 
@@ -353,6 +357,175 @@ class UserKeywordRouteTest {
     }
 
     @Test
+    fun `생각 받기 설정 변경 - 성공 시 200을 반환하고 토큰의 사용자 ID, 게시물 ID, 설정값을 전달한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+        coEvery { userKeywordUseCases.updateThoughtEnabled(UserId(1L), any(), any()) } returns Unit
+
+        testPatchEndpoint(
+            endpoint = route.byId("3"),
+            requestBody = UpdateThoughtEnabledRequest(thoughtEnabled = false),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.OK,
+            additionalAssertions = {
+                coVerify(exactly = 1) { userKeywordUseCases.updateThoughtEnabled(UserId(1L), 3L, false) }
+            },
+        )
+    }
+
+    @Test
+    fun `생각 받기 설정 변경 - 토큰 없이 요청 시 401 에러를 반환한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+
+        testPatchEndpoint(
+            endpoint = route.byId("3"),
+            requestBody = UpdateThoughtEnabledRequest(thoughtEnabled = false),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = null,
+            expectedStatus = HttpStatusCode.Unauthorized,
+        )
+    }
+
+    @Test
+    fun `생각 받기 설정 변경 - 게시물 ID가 숫자가 아니면 400 에러를 반환한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+
+        testPatchEndpoint(
+            endpoint = route.byId("abc"),
+            requestBody = UpdateThoughtEnabledRequest(thoughtEnabled = false),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+        )
+    }
+
+    @Test
+    fun `생각 받기 설정 변경 - 요청 바디에 설정값이 없으면 400 에러를 반환한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+
+        testPatchEndpoint(
+            endpoint = route.byId("3"),
+            requestBody = mapOf("enabled" to "false"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+            responseValidator = {
+                contains(CommonErrorCode.MalformedRequest.code)
+            },
+        )
+    }
+
+    @Test
+    fun `생각 받기 설정 변경 - 변경할 게시물이 없으면 404 에러를 반환한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+        val expectedException = UserKeywordException.UpdateFailed()
+        coEvery { userKeywordUseCases.updateThoughtEnabled(UserId(1L), any(), any()) } throws expectedException
+
+        testPatchEndpoint(
+            endpoint = route.byId("3"),
+            requestBody = UpdateThoughtEnabledRequest(thoughtEnabled = false),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.NotFound,
+            responseValidator = {
+                containsAll(
+                    expectedException.errorCode.code,
+                    expectedException.errorCode.description,
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `생각 받기 설정 변경 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+        coEvery {
+            userKeywordUseCases.updateThoughtEnabled(UserId(1L), any(), any())
+        } throws RuntimeException("unexpected error")
+
+        testPatchEndpoint(
+            endpoint = route.byId("3"),
+            requestBody = UpdateThoughtEnabledRequest(thoughtEnabled = false),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.InternalServerError,
+            responseValidator = {
+                contains("UEC001")
+            },
+        )
+    }
+
+    @Test
+    fun `사용자 키워드 생성 - 생각 받기 여부를 생략하면 켜진 상태로 전달한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+        coEvery { userKeywordUseCases.create(any()) } returns TestUserKeywordDto
+
+        testPostEndpoint(
+            endpoint = route.ROUTE,
+            requestBody = RequestWithoutThoughtEnabled(
+                userId = 1L,
+                keywordName = "keyword",
+                description = "hello",
+            ),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Created,
+            additionalAssertions = {
+                coVerify(exactly = 1) { userKeywordUseCases.create(match { it.thoughtEnabled }) }
+            },
+        )
+    }
+
+    @Test
+    fun `사용자 키워드 생성 - 생각 받기를 끄면 꺼진 상태로 전달한다`() = testApplication {
+        val route = Api.V1.UserKeyword
+        coEvery { userKeywordUseCases.create(any()) } returns TestUserKeywordDto
+
+        testPostEndpoint(
+            endpoint = route.ROUTE,
+            requestBody = TestCreateUserKeywordRequest.copy(thoughtEnabled = false),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { userKeywordRoutes(route, userKeywordUseCases) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Created,
+            additionalAssertions = {
+                coVerify(exactly = 1) { userKeywordUseCases.create(match { !it.thoughtEnabled }) }
+            },
+        )
+    }
+
+    @Test
     fun `사용자 키워드 삭제 - 요청 성공 테스트`() = testApplication {
         // given
         val route = Api.V1.UserKeyword
@@ -498,6 +671,14 @@ class UserKeywordRouteTest {
         )
     }
 
+    /** 생각 받기 설정이 추가되기 전 앱이 보내는 요청 바디 */
+    @Serializable
+    private data class RequestWithoutThoughtEnabled(
+        val userId: Long,
+        val keywordName: String,
+        val description: String,
+    )
+
     companion object {
         private val TestUserId = UserId(1L)
         private val TestKeywordId = KeywordId(1L)
@@ -525,7 +706,6 @@ class UserKeywordRouteTest {
         )
         private val TestUpdateUserKeywordRequest = UpdateUserKeywordRequest(
             userKeywordId = TestUserKeywordId.value,
-            keywordName = "newKeywordName",
             description = "newDescription",
         )
         private val TestUserKeywordDetailDto = UserKeywordDetailDto(
@@ -538,6 +718,7 @@ class UserKeywordRouteTest {
                 userName = "user",
                 profileImageUrl = "https://image.com/image.jpg",
             ),
+            thoughtEnabled = true,
             createdAt = 1000,
             updatedAt = 1000,
         )

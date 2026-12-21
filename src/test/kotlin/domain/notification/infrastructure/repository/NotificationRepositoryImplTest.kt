@@ -1,6 +1,7 @@
 package com.turnin.domain.notification.infrastructure.repository
 
 import com.turnin.common.db.schema.UserEntity
+import com.turnin.common.db.suspendTransaction
 import com.turnin.common.firebase.RefDataKey
 import com.turnin.common.model.NotificationType
 import com.turnin.common.model.Role
@@ -11,6 +12,7 @@ import com.turnin.domain.notification.domain.model.NotificationCommand
 import com.turnin.util.db.TestDatabaseFactory
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
+import org.jetbrains.exposed.sql.transactions.TransactionManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -232,6 +234,46 @@ class NotificationRepositoryImplTest {
         val firstPageIds = firstPage.map { it.id.value }.toSet()
         val secondPageIds = secondPage.map { it.id.value }.toSet()
         assertTrue(firstPageIds.intersect(secondPageIds).isEmpty())
+    }
+
+    @Test
+    fun `서버가 모르는 유형의 알림이 섞여 있으면 해당 알림만 제외하고 페이지를 채워 반환한다`() = runTest {
+        // given
+        val userId = insertUserAndReturnId("1")
+        val oldest = repository.save(
+            NotificationCommand.personal(
+                receiverId = userId,
+                notiType = NotificationType.FRIEND_REQUEST,
+                title = "제목",
+                message = "본문",
+            ),
+        )
+        val unknown = repository.save(
+            NotificationCommand.personal(
+                receiverId = userId,
+                notiType = NotificationType.FRIEND_ACCEPT,
+                title = "제목",
+                message = "본문",
+            ),
+        )
+        val newest = repository.save(
+            NotificationCommand.broadcast(
+                notiType = NotificationType.NOTICE,
+                title = "제목",
+                message = "본문",
+            ),
+        )
+        suspendTransaction {
+            TransactionManager.current().exec(
+                "UPDATE notification SET noti_type = 'UNKNOWN_TYPE' WHERE id = ${unknown.id.value}",
+            )
+        }
+
+        // when
+        val result = repository.findByUserId(userId, cursor = null, size = 2)
+
+        // then
+        assertEquals(listOf(newest.id, oldest.id), result.map { it.id })
     }
 
     @Test

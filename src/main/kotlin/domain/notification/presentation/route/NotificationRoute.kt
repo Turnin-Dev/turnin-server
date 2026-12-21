@@ -150,6 +150,7 @@ private fun RouteConfig.getNotificationsDocs() {
         | `FRIEND_ACCEPT` | 수락한 사용자 프로필 | `${RefType.USER}` | 수락한 사용자 ID | - |
         | `PING_PONG_QUESTION` | 키워드 게시물 상세 | `${RefType.KEYWORD}` | 사용자 키워드 ID | `${RefDataKey.REF_OWNER_ID.key}`: 게시물 작성자 ID |
         | `PING_PONG_ANSWER` | 키워드 게시물 상세 | `${RefType.KEYWORD}` | 사용자 키워드 ID | `${RefDataKey.REF_OWNER_ID.key}`: 게시물 작성자 ID |
+        | `THOUGHT` | 키워드 게시물 상세 | `${RefType.KEYWORD}` | 사용자 키워드 ID | `${RefDataKey.REF_OWNER_ID.key}`: 게시물 작성자 ID |
         | `NOTICE`, `EVENT` | 알림 목록 | - | - | - |
 
         - 처음 보는 `notiType`/`refType`은 무시하고 알림 목록 화면으로 이동해야 한다. (신규 유형 추가 시 구버전 앱 호환)

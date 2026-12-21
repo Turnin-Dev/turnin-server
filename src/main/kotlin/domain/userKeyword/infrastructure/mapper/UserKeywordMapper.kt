@@ -47,6 +47,7 @@ internal object UserKeywordMapper {
                 userName = UserName(this[Users.name]),
                 profileImageUrl = this[Users.profileImageUrl],
             ),
+            thoughtEnabled = this[UserKeywords.thoughtEnabled],
             createdAt = this[UserKeywords.createdAt].toEpochSecond(),
             updatedAt = this[UserKeywords.updatedAt].toEpochSecond(),
         )

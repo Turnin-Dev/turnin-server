@@ -31,6 +31,7 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.notExists
 import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.update
 
 class UserKeywordRepositoryImpl : UserKeywordRepository {
     override suspend fun findById(userKeywordId: UserKeywordId): UserKeyword? = suspendTransaction {
@@ -96,6 +97,7 @@ class UserKeywordRepositoryImpl : UserKeywordRepository {
                 UserKeywords.id,
                 UserKeywords.keywordId,
                 UserKeywords.description,
+                UserKeywords.thoughtEnabled,
                 UserKeywords.createdAt,
                 UserKeywords.updatedAt,
                 Keywords.keyword,
@@ -131,6 +133,7 @@ class UserKeywordRepositoryImpl : UserKeywordRepository {
                 UserKeywords.id,
                 UserKeywords.keywordId,
                 UserKeywords.description,
+                UserKeywords.thoughtEnabled,
                 UserKeywords.createdAt,
                 UserKeywords.updatedAt,
                 Keywords.keyword,
@@ -172,11 +175,13 @@ class UserKeywordRepositoryImpl : UserKeywordRepository {
         keywordId: KeywordId,
         userId: UserId,
         description: Description,
+        thoughtEnabled: Boolean,
     ): UserKeyword = suspendTransaction {
         val savedUserKeywordEntity = UserKeywordEntity.new {
             this.keywordId = EntityID(keywordId.value, Keywords)
             this.userId = EntityID(userId.value, Users)
             this.description = description.value
+            this.thoughtEnabled = thoughtEnabled
         }
 
         savedUserKeywordEntity.toDomain()
@@ -188,10 +193,25 @@ class UserKeywordRepositoryImpl : UserKeywordRepository {
     ): Boolean = suspendTransaction {
         UserKeywords.updateWithTimestamp({
             (UserKeywords.id eq patch.userKeywordId.value) and
-                (UserKeywords.userId eq ownerId.value)
+                (UserKeywords.userId eq ownerId.value) and
+                (UserKeywords.isActive eq true)
         }) {
-            it[keywordId] = patch.keywordId.value
             it[description] = patch.description.value
+        } > 0
+    }
+
+    override suspend fun updateThoughtEnabled(
+        ownerId: UserId,
+        userKeywordId: UserKeywordId,
+        thoughtEnabled: Boolean,
+    ): Boolean = suspendTransaction {
+        // updated_at은 탐색의 최근 활동 순 정렬에 쓰이므로, 설정 변경으로는 갱신하지 않는다.
+        UserKeywords.update({
+            (UserKeywords.id eq userKeywordId.value) and
+                (UserKeywords.userId eq ownerId.value) and
+                (UserKeywords.isActive eq true)
+        }) {
+            it[UserKeywords.thoughtEnabled] = thoughtEnabled
         } > 0
     }
 

@@ -1,0 +1,280 @@
+package com.turnin.domain.thought.presentation.route
+
+import com.turnin.common.exception.common.CommonErrorCode
+import com.turnin.common.model.id.UserId
+import com.turnin.common.route.Api
+import com.turnin.domain.thought.application.dto.ThoughtDto
+import com.turnin.domain.thought.application.usecase.ThoughtUseCases
+import com.turnin.domain.thought.domain.model.ThoughtContentValidationException
+import com.turnin.domain.thought.exception.ThoughtException
+import com.turnin.domain.thought.presentation.dto.CreateThoughtRequest
+import com.turnin.util.testPlugin
+import com.turnin.util.testPostEndpoint
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.testing.testApplication
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import org.junit.Test
+
+class ThoughtRouteTest {
+    private val route = Api.V1.Thought
+    private val usecase: ThoughtUseCases = mockk()
+
+    @Test
+    fun `생각 작성 - 성공 시 201과 생성된 생각을 반환한다`() = testApplication {
+        coEvery { usecase.create(UserId(1L), any(), any()) } returns TestThoughtDto
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Created,
+            responseValidator = {
+                containsAll("\"id\":10", "\"userKeywordId\":3", "\"authorId\":1", "\"content\":\"생각 내용\"")
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 토큰의 사용자 ID와 경로의 게시물 ID, 바디의 내용을 유스케이스에 전달한다`() = testApplication {
+        coEvery { usecase.create(UserId(1L), any(), any()) } returns TestThoughtDto
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = CreateThoughtRequest(content = "생각 내용"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Created,
+            additionalAssertions = {
+                coVerify(exactly = 1) { usecase.create(UserId(1L), 3L, "생각 내용") }
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 토큰 없이 요청 시 401 에러를 반환한다`() = testApplication {
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = null,
+            expectedStatus = HttpStatusCode.Unauthorized,
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 게시물 ID가 숫자가 아니면 400 에러를 반환한다`() = testApplication {
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("abc"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 요청 바디에 내용이 없으면 400 에러를 반환한다`() = testApplication {
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = mapOf("question" to "생각 내용"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+            responseValidator = {
+                contains(CommonErrorCode.MalformedRequest.code)
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 내용 유효성 검사 실패 시 400 에러를 반환한다`() = testApplication {
+        coEvery {
+            usecase.create(UserId(1L), any(), any())
+        } throws ThoughtContentValidationException("생각 내용이 비어있습니다.")
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = CreateThoughtRequest(content = " "),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+            responseValidator = {
+                containsAll(CommonErrorCode.ValidationDefault.code, "생각 내용이 비어있습니다.")
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 본인 게시물에 생각을 남기면 400 에러를 반환한다`() = testApplication {
+        val expectedException = ThoughtException.CannotWriteOnOwnUserKeyword()
+        coEvery { usecase.create(UserId(1L), any(), any()) } throws expectedException
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+            responseValidator = {
+                containsAll(
+                    expectedException.errorCode.code,
+                    expectedException.errorCode.description,
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 생각 받기가 꺼진 게시물이면 403 에러를 반환한다`() = testApplication {
+        val expectedException = ThoughtException.ThoughtDisabled()
+        coEvery { usecase.create(UserId(1L), any(), any()) } throws expectedException
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Forbidden,
+            responseValidator = {
+                containsAll(
+                    expectedException.errorCode.code,
+                    expectedException.errorCode.description,
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 게시물을 조회할 수 없으면 404 에러를 반환한다`() = testApplication {
+        val expectedException = ThoughtException.UserKeywordNotFound()
+        coEvery { usecase.create(UserId(1L), any(), any()) } throws expectedException
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.NotFound,
+            responseValidator = {
+                containsAll(
+                    expectedException.errorCode.code,
+                    expectedException.errorCode.description,
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 이미 생각을 남긴 게시물이면 409 에러를 반환한다`() = testApplication {
+        val expectedException = ThoughtException.AlreadyWritten()
+        coEvery { usecase.create(UserId(1L), any(), any()) } throws expectedException
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Conflict,
+            responseValidator = {
+                containsAll(
+                    expectedException.errorCode.code,
+                    expectedException.errorCode.description,
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 남긴 생각이 숨김 처리된 게시물이면 409 에러와 구분된 에러 코드를 반환한다`() = testApplication {
+        coEvery { usecase.create(UserId(1L), any(), any()) } throws ThoughtException.HiddenThoughtExists()
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Conflict,
+            responseValidator = {
+                contains("TH005")
+            },
+        )
+    }
+
+    @Test
+    fun `생각 작성 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        coEvery { usecase.create(UserId(1L), any(), any()) } throws RuntimeException("unexpected error")
+
+        testPostEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            requestBody = TestCreateThoughtRequest,
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.InternalServerError,
+            responseValidator = {
+                contains("UEC001")
+            },
+        )
+    }
+
+    companion object {
+        private val TestCreateThoughtRequest = CreateThoughtRequest(content = "생각 내용")
+        private val TestThoughtDto = ThoughtDto(
+            id = 10L,
+            userKeywordId = 3L,
+            authorId = 1L,
+            content = "생각 내용",
+            createdAt = 1000L,
+        )
+    }
+}

@@ -83,6 +83,8 @@ object Api {
             const val TAG = "UserKeyword"
 
             fun detail(pathParam: String): String = "$ROUTE/$pathParam/detail"
+
+            fun byId(pathParam: String): String = "$ROUTE/$pathParam"
         }
 
         object PingPong {
@@ -94,6 +96,13 @@ object Api {
             fun byId(pathParam: String): String = "$ROUTE/$pathParam"
 
             fun answer(pathParam: String): String = "$ROUTE/$pathParam/answer"
+        }
+
+        object Thought {
+            const val ROUTE = "/thought"
+            const val TAG = "Thought"
+
+            fun byUserKeyword(pathParam: String): String = "${UserKeyword.ROUTE}/$pathParam$ROUTE"
         }
 
         object ContentReport {

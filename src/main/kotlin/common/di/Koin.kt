@@ -19,6 +19,7 @@ import com.turnin.domain.keyword.di.keywordModule
 import com.turnin.domain.notification.di.notificationModule
 import com.turnin.domain.pingPong.di.pingPongModule
 import com.turnin.domain.report.di.reportModule
+import com.turnin.domain.thought.di.thoughtModule
 import com.turnin.domain.user.di.userModule
 import com.turnin.domain.userKeyword.di.userKeywordModule
 import io.ktor.server.application.Application
@@ -41,6 +42,7 @@ fun Application.configureKoin() {
             keywordModule,
             userKeywordModule,
             pingPongModule,
+            thoughtModule,
             reportModule,
             contentReportModule,
             friendModule,

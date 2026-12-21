@@ -13,6 +13,7 @@ import com.turnin.domain.userKeyword.domain.model.UserKeywordDetail
  * @property keywordName 키워드 명
  * @property description 키워드 내용
  * @property userInfo 사용자 정보 일부 [UserInfo]
+ * @property thoughtEnabled 생각 받기 여부
  * @property createdAt 생성 일자
  * @property updatedAt 수정 일자
  */
@@ -22,6 +23,7 @@ data class UserKeywordDetailDto(
     val keywordName: String,
     val description: String,
     val userInfo: UserInfoDto,
+    val thoughtEnabled: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
 )
@@ -33,6 +35,7 @@ fun UserKeywordDetail.toDto(): UserKeywordDetailDto =
         keywordName = keywordName.value,
         description = description.value ?: "",
         userInfo = userInfo.toDto(),
+        thoughtEnabled = thoughtEnabled,
         createdAt = createdAt,
         updatedAt = updatedAt,
     )

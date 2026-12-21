@@ -107,6 +107,7 @@ class ExternalUserKeywordRoutesTest {
                 userName = "user",
                 profileImageUrl = null,
             ),
+            thoughtEnabled = true,
             createdAt = 1000,
             updatedAt = 1000,
         )

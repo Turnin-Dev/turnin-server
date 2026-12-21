@@ -40,6 +40,7 @@ import com.turnin.domain.keyword.di.keywordModule
 import com.turnin.domain.notification.di.notificationModule
 import com.turnin.domain.pingPong.di.pingPongModule
 import com.turnin.domain.report.di.reportModule
+import com.turnin.domain.thought.di.thoughtModule
 import com.turnin.domain.user.di.userModule
 import com.turnin.domain.userKeyword.di.userKeywordModule
 import com.turnin.util.db.TestDatabaseFactory
@@ -86,6 +87,7 @@ class AccountDeletionIntegrationTest : KoinTest {
                 notificationModule,
                 announcementModule,
                 pingPongModule,
+                thoughtModule,
                 infraModule,
                 batchModule,
                 module {
