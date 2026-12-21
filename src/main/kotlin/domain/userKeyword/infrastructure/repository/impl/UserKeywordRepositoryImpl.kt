@@ -193,9 +193,9 @@ class UserKeywordRepositoryImpl : UserKeywordRepository {
     ): Boolean = suspendTransaction {
         UserKeywords.updateWithTimestamp({
             (UserKeywords.id eq patch.userKeywordId.value) and
-                (UserKeywords.userId eq ownerId.value)
+                (UserKeywords.userId eq ownerId.value) and
+                (UserKeywords.isActive eq true)
         }) {
-            it[keywordId] = patch.keywordId.value
             it[description] = patch.description.value
         } > 0
     }

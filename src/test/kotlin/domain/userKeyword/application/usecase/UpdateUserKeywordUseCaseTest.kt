@@ -1,106 +1,44 @@
 package com.turnin.domain.userKeyword.application.usecase
 
-import com.turnin.common.model.KeywordName
-import com.turnin.common.model.id.KeywordId
 import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
 import com.turnin.domain.userKeyword.application.dto.UserKeywordPatchDto
-import com.turnin.domain.userKeyword.domain.model.ExternalKeyword
-import com.turnin.domain.userKeyword.domain.provider.KeywordProvider
+import com.turnin.domain.userKeyword.domain.model.Description
+import com.turnin.domain.userKeyword.domain.model.UserKeywordPatch
 import com.turnin.domain.userKeyword.domain.repository.UserKeywordRepository
 import com.turnin.domain.userKeyword.exception.UserKeywordException
-import com.turnin.util.db.TestDatabaseFactory
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlinx.coroutines.test.runTest
-import org.junit.After
-import org.junit.Before
-import org.junit.jupiter.api.assertDoesNotThrow
-import org.junit.jupiter.api.assertThrows
 
 class UpdateUserKeywordUseCaseTest {
     private val userKeywordRepository = mockk<UserKeywordRepository>()
-    private val keywordProvider = mockk<KeywordProvider>()
-    private lateinit var usecase: UpdateUserKeywordUseCase
+    private val usecase = UpdateUserKeywordUseCase(userKeywordRepository)
 
-    @Before
-    fun setUp() {
-        TestDatabaseFactory.init()
+    @Test
+    fun `본인 게시물의 내용을 수정한다`() = runTest {
+        // given
+        val expectedPatch = UserKeywordPatch(UserKeywordId(1L), Description("newDescription"))
+        coEvery { userKeywordRepository.update(UserId(1L), expectedPatch) } returns true
 
-        usecase = UpdateUserKeywordUseCase(userKeywordRepository, keywordProvider)
-    }
+        // when
+        usecase(1L, UserKeywordPatchDto(userKeywordId = 1L, description = "newDescription"))
 
-    @After
-    fun tearDown() {
-        TestDatabaseFactory.cleanUp()
+        // then
+        coVerify(exactly = 1) { userKeywordRepository.update(UserId(1L), expectedPatch) }
     }
 
     @Test
-    fun `사용자 키워드 수정 성공 테스트 - 키워드가 기존에 있는 경우`() = runTest {
+    fun `수정된 게시물이 없으면 수정 실패 예외가 발생한다`() = runTest {
         // given
-        coEvery {
-            userKeywordRepository.update(TestUserId, any())
-        } returns true
-        coEvery {
-            keywordProvider.findByName(any())
-        } returns TestExternalKeyword
+        coEvery { userKeywordRepository.update(UserId(1L), any()) } returns false
 
         // when, then
-        assertDoesNotThrow {
-            usecase(TestUserId.value, TestUserKeywordPatchDto)
+        assertFailsWith<UserKeywordException.UpdateFailed> {
+            usecase(1L, UserKeywordPatchDto(userKeywordId = 1L, description = "newDescription"))
         }
-    }
-
-    @Test
-    fun `사용자 키워드 수정 성공 테스트 - 키워드가 기존에 없는 경우`() = runTest {
-        // given
-        coEvery {
-            userKeywordRepository.update(TestUserId, any())
-        } returns true
-        coEvery {
-            keywordProvider.findByName(any())
-        } returns null
-        coEvery {
-            keywordProvider.create(any(), TestUserId)
-        } returns TestExternalKeyword
-
-        // when, then
-        assertDoesNotThrow {
-            usecase(TestUserId.value, TestUserKeywordPatchDto)
-        }
-    }
-
-    @Test
-    fun `사용자 키워드 수정에 실패한 경우 예외를 반환한다`() = runTest {
-        // given
-        coEvery {
-            userKeywordRepository.update(TestUserId, any())
-        } returns false
-        coEvery {
-            keywordProvider.findByName(any())
-        } returns TestExternalKeyword
-
-        // when, then
-        assertThrows<UserKeywordException.UpdateFailed> {
-            usecase(TestUserId.value, TestUserKeywordPatchDto)
-        }
-    }
-
-    companion object {
-        private val TestUserId = UserId(1)
-        private val TestUserKeywordId = UserKeywordId(1)
-        private val TestUserKeywordPatchDto = UserKeywordPatchDto(
-            userKeywordId = TestUserKeywordId.value,
-            keywordName = "newKeywordName",
-            description = "newDescription",
-        )
-        private val TestExternalKeyword = ExternalKeyword(
-            id = KeywordId(1L),
-            name = KeywordName("keyword"),
-            createdBy = TestUserId,
-            createdAt = 1000L,
-            updatedAt = 1000L,
-        )
     }
 }

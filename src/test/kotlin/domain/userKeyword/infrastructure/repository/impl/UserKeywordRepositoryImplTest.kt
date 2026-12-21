@@ -243,11 +243,9 @@ class UserKeywordRepositoryImplTest {
             UserKeywordEntity.findById(userKeyword.id.value)?.updatedAt
         }
 
-        val newKeywordId = insertKeywordAndReturnId(userId, "newKeyword")
         val newDescription = Description("newDescription")
         val patch = UserKeywordPatch(
             userKeywordId = userKeyword.id,
-            keywordId = newKeywordId,
             description = newDescription,
         )
 
@@ -261,7 +259,7 @@ class UserKeywordRepositoryImplTest {
         // then
         assertTrue(result)
         assertNotNull(patchedUserKeyword)
-        assertEquals(newKeywordId, patchedUserKeyword.keywordId)
+        assertEquals(keywordId, patchedUserKeyword.keywordId)
         assertEquals(newDescription, patchedUserKeyword.description)
         assertTrue(updatedAt!!.isAfter(originalUserKeyword))
     }
@@ -270,12 +268,28 @@ class UserKeywordRepositoryImplTest {
     fun `update 실패 테스트 - 존재하지 않는 사용자 ID 혹은 사용자 키워드 ID 조회 시 false 반환`() = runTest {
         val patch = UserKeywordPatch(
             userKeywordId = UserKeywordId(10),
-            keywordId = KeywordId(101L),
             description = Description("newDescription"),
         )
         val result = repository.update(UserId(10), patch)
 
         assertFalse(result)
+    }
+
+    @Test
+    fun `update 실패 테스트 - 비활성화된 게시물이면 내용을 수정하지 않고 false 반환`() = runTest {
+        // given
+        val userId = insertUserAndReturnId("1")
+        val keywordId = insertKeywordAndReturnId(userId, TEST_KEYWORD)
+        val userKeyword = repository.create(keywordId, userId, Description("description"))
+        repository.deactivate(userId, userKeyword.id)
+
+        // when
+        val result = repository.update(userId, UserKeywordPatch(userKeyword.id, Description("newDescription")))
+
+        // then
+        assertFalse(result)
+        val description = TestDatabaseFactory.dbQuery { UserKeywordEntity.findById(userKeyword.id.value)?.description }
+        assertEquals("description", description)
     }
 
     @Test

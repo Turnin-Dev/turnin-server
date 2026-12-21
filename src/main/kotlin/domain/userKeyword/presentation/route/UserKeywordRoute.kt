@@ -180,8 +180,12 @@ private fun RouteConfig.createUserKeywordDocs() {
 }
 
 private fun RouteConfig.updateUserKeywordDocs() {
-    summary = "사용자 키워드 수정"
-    description = "사용자 키워드를 수정한다."
+    summary = "사용자 키워드 내용 수정"
+    description = """
+        본인 게시물(사용자 키워드)의 내용을 수정한다.
+
+        - 키워드 자체는 수정할 수 없다. (변경하려면 삭제 후 새로 생성)
+    """.trimIndent()
     request {
         body<UpdateUserKeywordRequest> {
             description = "사용자 키워드 수정 요청 바디"
@@ -195,7 +199,11 @@ private fun RouteConfig.updateUserKeywordDocs() {
             description = "사용자 키워드 수정 성공 시"
         }
         code(HttpStatusCode.NotFound) {
-            description = "사용자 키워드를 찾지 못하는 경우"
+            description = """
+                게시물이 없거나, 비활성화되었거나, 본인 게시물이 아닌 경우 (`${UserKeywordErrorCode.UpdateFailed.code}`)
+
+                - UI 메시지: "게시물을 찾을 수 없어요."
+            """.trimIndent()
         }
     }
 }

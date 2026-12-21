@@ -98,12 +98,12 @@ interface UserKeywordRepository {
     ): UserKeyword
 
     /**
-     * 사용자 키워드를 업데이트한다.
+     * 사용자 키워드의 내용을 업데이트한다. (키워드 자체는 변경하지 않는다)
      *
      * @param ownerId 사용자 ID
      * @param patch [UserKeywordPatch]
      *
-     * @return 성공 시 `true`, 실패 시 `false` 반환
+     * @return 성공 시 `true`, 게시물이 없거나 비활성화되었거나 본인 게시물이 아니면 `false` 반환
      */
     suspend fun update(
         ownerId: UserId,

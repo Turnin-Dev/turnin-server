@@ -706,7 +706,6 @@ class UserKeywordRouteTest {
         )
         private val TestUpdateUserKeywordRequest = UpdateUserKeywordRequest(
             userKeywordId = TestUserKeywordId.value,
-            keywordName = "newKeywordName",
             description = "newDescription",
         )
         private val TestUserKeywordDetailDto = UserKeywordDetailDto(

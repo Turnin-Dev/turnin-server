@@ -52,7 +52,7 @@ val userKeywordModule = module {
         )
     }
     single { GetUserKeywordsUseCase(get(), get()) }
-    single { UpdateUserKeywordUseCase(get(), get()) }
+    single { UpdateUserKeywordUseCase(get()) }
     single { UpdateThoughtEnabledUseCase(get()) }
     single { DeleteUserKeywordUseCase(get(), get(), get(), get()) }
     single { GetDetailUseCase(get()) }
