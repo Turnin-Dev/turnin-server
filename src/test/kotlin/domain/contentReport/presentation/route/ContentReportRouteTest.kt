@@ -1,6 +1,5 @@
 package com.turnin.domain.contentReport.presentation.route
 
-import com.turnin.common.exception.ApiException
 import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.ContentReportType
 import com.turnin.common.model.id.ReportReasonIdValidationException
@@ -230,13 +229,8 @@ class ContentReportRouteTest {
     }
 
     @Test
-    fun `콘텐츠 신고 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
-        coEvery { usecase.create(UserId(1L), any()) } throws expectedException
+    fun `콘텐츠 신고 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        coEvery { usecase.create(UserId(1L), any()) } throws RuntimeException("unexpected error")
 
         testPostEndpoint(
             endpoint = route.ROUTE,
@@ -249,7 +243,7 @@ class ContentReportRouteTest {
             tokenSubject = "1",
             expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(expectedException.errorCode.code, expectedException.errorCode.description)
+                contains("UEC001")
             },
         )
     }

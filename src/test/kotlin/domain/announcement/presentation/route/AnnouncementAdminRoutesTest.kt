@@ -1,7 +1,5 @@
 package com.turnin.domain.announcement.presentation.route
 
-import com.turnin.common.exception.ApiException
-import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.AnnouncementAudience
 import com.turnin.common.model.AnnouncementStatus
 import com.turnin.common.model.id.AnnouncementId
@@ -87,15 +85,10 @@ class AnnouncementAdminRouteTest {
     }
 
     @Test
-    fun `공지 생성 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `공지 생성 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             usecase.create(any())
-        } throws expectedException
+        } throws RuntimeException("unexpected error")
 
         testPostEndpoint(
             role = AuthRole.ADMIN,
@@ -108,12 +101,9 @@ class AnnouncementAdminRouteTest {
                 )
             },
             tokenSubject = TestAdminId.value.toString(),
-            expectedStatus = expectedException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedException.errorCode.code,
-                    expectedException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }

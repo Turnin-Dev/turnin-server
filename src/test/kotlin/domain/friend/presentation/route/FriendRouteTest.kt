@@ -1,7 +1,5 @@
 package com.turnin.domain.friend.presentation.route
 
-import com.turnin.common.exception.ApiException
-import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.jwt.JWTTestDoubles
 import com.turnin.common.model.FriendRequestStatus
 import com.turnin.common.model.id.UserId
@@ -181,13 +179,8 @@ class FriendRouteTest {
     }
 
     @Test
-    fun `친구 목록 조회 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
-        coEvery { usecase.getFriends(TestUserId.value, any()) } throws expectedApiException
+    fun `친구 목록 조회 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        coEvery { usecase.getFriends(TestUserId.value, any()) } throws RuntimeException("unexpected error")
 
         testGetEndpoint(
             endpoint = "${route.ROUTE}${route.FRIENDS}",
@@ -202,12 +195,9 @@ class FriendRouteTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -360,15 +350,10 @@ class FriendRouteTest {
     }
 
     @Test
-    fun `받은 친구 요청 목록 조회 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `받은 친구 요청 목록 조회 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             usecase.getIncomingRequesters(TestUserId.value, any())
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testGetEndpoint(
             endpoint = "${route.ROUTE}${route.INCOMING_REQUEST}",
@@ -383,12 +368,9 @@ class FriendRouteTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -447,15 +429,10 @@ class FriendRouteTest {
     }
 
     @Test
-    fun `친구 추가 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `친구 추가 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             usecase.add(TestRequesterId.value, TestReceiverId.value)
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testPostEndpoint(
             endpoint = route.ROUTE,
@@ -467,12 +444,9 @@ class FriendRouteTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -528,15 +502,10 @@ class FriendRouteTest {
     }
 
     @Test
-    fun `친구 상태 수정 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `친구 상태 수정 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             usecase.updateStatus(TestRequesterId.value, TestReceiverId.value, FriendRequestStatus.ACCEPTED)
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testPatchEndpoint(
             endpoint = "${route.ROUTE}${route.STATUS}",
@@ -548,12 +517,9 @@ class FriendRouteTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -611,15 +577,10 @@ class FriendRouteTest {
     }
 
     @Test
-    fun `친구 삭제 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `친구 삭제 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             usecase.delete(TestRequesterId.value, TestReceiverId.value)
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testDeleteEndpoint(
             endpoint = route.ROUTE,
@@ -633,12 +594,9 @@ class FriendRouteTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
