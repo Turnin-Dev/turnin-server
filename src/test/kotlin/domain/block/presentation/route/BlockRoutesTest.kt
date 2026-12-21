@@ -1,7 +1,5 @@
 package com.turnin.domain.block.presentation.route
 
-import com.turnin.common.exception.ApiException
-import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.id.UserId
 import com.turnin.common.route.Api
 import com.turnin.common.util.pagination.cursor.CursorPage
@@ -71,16 +69,11 @@ class BlockRoutesTest {
     }
 
     @Test
-    fun `차단 목록 조회 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
+    fun `차단 목록 조회 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         // given
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
         coEvery {
             usecase.getBlockedUsers(TestUserId.value, any(), any())
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         // when, then
         testGetEndpoint(
@@ -95,12 +88,9 @@ class BlockRoutesTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -186,14 +176,9 @@ class BlockRoutesTest {
     }
 
     @Test
-    fun `차단 생성 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
+    fun `차단 생성 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         // given
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
-        coEvery { usecase.createBlock(any()) } throws expectedApiException
+        coEvery { usecase.createBlock(any()) } throws RuntimeException("unexpected error")
 
         // when, then
         testPostEndpoint(
@@ -205,12 +190,9 @@ class BlockRoutesTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }

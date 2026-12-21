@@ -1,8 +1,6 @@
 package com.turnin.domain.report.presentation.route
 
 import com.turnin.common.db.DatabaseException
-import com.turnin.common.exception.ApiException
-import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.exception.common.CommonException
 import com.turnin.common.model.id.UserId
 import com.turnin.common.route.Api
@@ -49,15 +47,10 @@ class ReportRouteTest {
     }
 
     @Test
-    fun `신고 사유 조회 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `신고 사유 조회 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             usecase.getReportReasons()
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testGetEndpoint(
             endpoint = "${route.ROUTE}${route.REASON}",
@@ -68,12 +61,9 @@ class ReportRouteTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -146,15 +136,10 @@ class ReportRouteTest {
     }
 
     @Test
-    fun `신고 생성 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `신고 생성 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             usecase.createReport(TestUserId, any())
-        } throws expectedException
+        } throws RuntimeException("unexpected error")
 
         testPostEndpoint(
             endpoint = route.ROUTE,
@@ -166,12 +151,9 @@ class ReportRouteTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedException.errorCode.code,
-                    expectedException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }

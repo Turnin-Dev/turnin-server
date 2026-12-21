@@ -1,7 +1,5 @@
 package com.turnin.domain.notification.presentation.route
 
-import com.turnin.common.exception.ApiException
-import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.NotificationType
 import com.turnin.common.model.id.NotificationId
 import com.turnin.common.model.id.UserId
@@ -77,16 +75,11 @@ class NotificationRoutesTest {
     }
 
     @Test
-    fun `FCM 토큰 등록 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
+    fun `FCM 토큰 등록 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         // given
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
         coEvery {
             usecase.registerToken(TestUserId, any())
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         // when, then
         testPostEndpoint(
@@ -98,12 +91,9 @@ class NotificationRoutesTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -271,16 +261,11 @@ class NotificationRoutesTest {
     }
 
     @Test
-    fun `알림 목록 조회 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
+    fun `알림 목록 조회 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         // given
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
         coEvery {
             usecase.getNotifications(TestUserId, any(), any())
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         // when, then
         testGetEndpoint(
@@ -295,12 +280,9 @@ class NotificationRoutesTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -383,16 +365,11 @@ class NotificationRoutesTest {
     }
 
     @Test
-    fun `알림 읽음 처리 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
+    fun `알림 읽음 처리 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         // given
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
         coEvery {
             usecase.markAsRead(TestNotificationId.value, TestUserId)
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         // when, then
         testPatchEndpoint(
@@ -403,12 +380,9 @@ class NotificationRoutesTest {
                 )
             },
             tokenSubject = TestUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }

@@ -1,7 +1,5 @@
 package com.turnin.domain.user.presentation.route
 
-import com.turnin.common.exception.ApiException
-import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.FriendStatus
 import com.turnin.common.model.Introduce
 import com.turnin.common.model.UserName
@@ -169,13 +167,8 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `나의 프로필 조회 GET 요청 실패 테스트 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
-        coEvery { userUseCases.getMyProfile(TestMyUserId) } throws expectedApiException
+    fun `나의 프로필 조회 GET 요청 실패 테스트 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        coEvery { userUseCases.getMyProfile(TestMyUserId) } throws RuntimeException("unexpected error")
 
         testGetEndpoint(
             endpoint = "${route.ROUTE}${route.myProfile()}",
@@ -186,12 +179,9 @@ class UserRoutesTest {
                 )
             },
             tokenSubject = TestMyUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -279,15 +269,10 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `사용자 프로필 조회 GET 요청 실패 테스트 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
+    fun `사용자 프로필 조회 GET 요청 실패 테스트 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         coEvery {
             userUseCases.getUserProfile(TestMyUserId.value, TestUserId.value)
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testGetEndpoint(
             endpoint = "${route.ROUTE}${route.profile(TestUserId.value.toString())}",
@@ -298,12 +283,9 @@ class UserRoutesTest {
                 )
             },
             tokenSubject = TestMyUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -381,16 +363,11 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `사용자 수정 PUT 요청 실패 테스트 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
+    fun `사용자 수정 PUT 요청 실패 테스트 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         // given
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
         coEvery {
             userUseCases.update(TestMyUserId, TestUserPatchDto)
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testPutEndpoint(
             endpoint = route.ROUTE,
@@ -402,12 +379,9 @@ class UserRoutesTest {
                 )
             },
             tokenSubject = TestMyUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
@@ -485,16 +459,11 @@ class UserRoutesTest {
     }
 
     @Test
-    fun `사용자 소개글 수정 PATCH 요청 실패 테스트 - 예외 발생 시 정상적으로 에러 바디를 반환한다`() = testApplication {
+    fun `사용자 소개글 수정 PATCH 요청 실패 테스트 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
         // given
-        val expectedApiException = ApiException(
-            errorCode = CommonErrorCode.Unexpected,
-            status = HttpStatusCode.InternalServerError,
-            message = "unexpected error",
-        )
         coEvery {
             userUseCases.updateIntroduce(TestMyUserId, TEST_INTRODUCE)
-        } throws expectedApiException
+        } throws RuntimeException("unexpected error")
 
         testPatchEndpoint(
             endpoint = "${route.ROUTE}${route.INTRODUCE}",
@@ -506,12 +475,9 @@ class UserRoutesTest {
                 )
             },
             tokenSubject = TestMyUserId.value.toString(),
-            expectedStatus = expectedApiException.status,
+            expectedStatus = HttpStatusCode.InternalServerError,
             responseValidator = {
-                containsAll(
-                    expectedApiException.errorCode.code,
-                    expectedApiException.errorCode.description,
-                )
+                contains("UEC001")
             },
         )
     }
