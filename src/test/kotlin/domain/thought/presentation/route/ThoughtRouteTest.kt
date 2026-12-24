@@ -3,11 +3,17 @@ package com.turnin.domain.thought.presentation.route
 import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.id.UserId
 import com.turnin.common.route.Api
+import com.turnin.domain.thought.application.dto.MyThoughtDto
+import com.turnin.domain.thought.application.dto.ThoughtAuthorDto
+import com.turnin.domain.thought.application.dto.ThoughtDetailDto
 import com.turnin.domain.thought.application.dto.ThoughtDto
+import com.turnin.domain.thought.application.dto.ThoughtListDto
 import com.turnin.domain.thought.application.usecase.ThoughtUseCases
 import com.turnin.domain.thought.domain.model.ThoughtContentValidationException
+import com.turnin.domain.thought.exception.ThoughtErrorCode
 import com.turnin.domain.thought.exception.ThoughtException
 import com.turnin.domain.thought.presentation.dto.CreateThoughtRequest
+import com.turnin.util.testGetEndpoint
 import com.turnin.util.testPlugin
 import com.turnin.util.testPostEndpoint
 import io.ktor.http.HttpStatusCode
@@ -267,7 +273,168 @@ class ThoughtRouteTest {
         )
     }
 
+    @Test
+    fun `생각 목록 조회 - 성공 시 200과 생각 목록, 다음 커서, 내 생각을 반환한다`() = testApplication {
+        coEvery { usecase.getThoughts(UserId(1L), 3L, null, 10) } returns TestThoughtListDto
+
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.OK,
+            responseValidator = {
+                containsAll(
+                    "\"thoughtId\":20",
+                    "\"content\":\"남의 생각\"",
+                    "\"userName\":\"작성자\"",
+                    "\"nextCursor\":20",
+                    "\"myThought\":{\"thoughtId\":5",
+                    "\"isHidden\":true",
+                )
+            },
+        )
+    }
+
+    @Test
+    fun `생각 목록 조회 - 토큰의 사용자 ID와 경로의 게시물 ID, 커서와 페이지 크기를 유스케이스에 전달한다`() = testApplication {
+        coEvery { usecase.getThoughts(UserId(1L), 3L, 20L, 5) } returns TestThoughtListDto
+
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("cursor" to "20", "size" to "5"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.OK,
+            additionalAssertions = {
+                coVerify(exactly = 1) { usecase.getThoughts(UserId(1L), 3L, 20L, 5) }
+            },
+        )
+    }
+
+    @Test
+    fun `생각 목록 조회 - 토큰 없이 요청 시 401 에러를 반환한다`() = testApplication {
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = null,
+            expectedStatus = HttpStatusCode.Unauthorized,
+        )
+    }
+
+    @Test
+    fun `생각 목록 조회 - 게시물 ID가 숫자가 아니면 400 에러를 반환한다`() = testApplication {
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("abc"),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+        )
+    }
+
+    @Test
+    fun `생각 목록 조회 - 페이지 크기가 25를 넘으면 400 에러를 반환한다`() = testApplication {
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("size" to "26"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+        )
+    }
+
+    @Test
+    fun `생각 목록 조회 - 페이지 크기가 25이면 200을 반환한다`() = testApplication {
+        coEvery { usecase.getThoughts(UserId(1L), 3L, null, 25) } returns TestThoughtListDto
+
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("size" to "25"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.OK,
+        )
+    }
+
+    @Test
+    fun `생각 목록 조회 - 게시물을 조회할 수 없으면 404 에러를 반환한다`() = testApplication {
+        coEvery { usecase.getThoughts(UserId(1L), 3L, null, 10) } throws ThoughtException.UserKeywordNotFound()
+
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.NotFound,
+            responseValidator = {
+                contains(ThoughtErrorCode.UserKeywordNotFound.code)
+            },
+        )
+    }
+
+    @Test
+    fun `생각 목록 조회 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        coEvery { usecase.getThoughts(UserId(1L), 3L, null, 10) } throws RuntimeException("unexpected error")
+
+        testGetEndpoint(
+            endpoint = route.byUserKeyword("3"),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.InternalServerError,
+            responseValidator = {
+                contains("UEC001")
+            },
+        )
+    }
+
     companion object {
+        private val TestThoughtListDto = ThoughtListDto(
+            items = listOf(
+                ThoughtDetailDto(
+                    thoughtId = 20L,
+                    content = "남의 생각",
+                    createdAt = 1000L,
+                    author = ThoughtAuthorDto(userId = 4L, userName = "작성자", profileImageUrl = null),
+                ),
+            ),
+            nextCursor = 20L,
+            myThought = MyThoughtDto(thoughtId = 5L, content = null, isHidden = true, createdAt = 900L),
+        )
         private val TestCreateThoughtRequest = CreateThoughtRequest(content = "생각 내용")
         private val TestThoughtDto = ThoughtDto(
             id = 10L,

@@ -1,10 +1,13 @@
 package com.turnin.domain.thought.domain.repository
 
 import com.turnin.common.db.DatabaseException.DuplicatedDataException
+import com.turnin.common.model.id.ThoughtId
 import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
+import com.turnin.domain.thought.domain.model.MyThought
 import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
+import com.turnin.domain.thought.domain.model.ThoughtDetail
 
 interface ThoughtRepository {
     /**
@@ -41,6 +44,40 @@ interface ThoughtRepository {
         authorId: UserId,
         content: ThoughtContent,
     ): Thought
+
+    /**
+     * 게시물(사용자 키워드)에 달린 생각 목록을 최신순으로 조회한다.
+     *
+     * 숨김 처리된 생각, 비활성화된 작성자의 생각, 조회자 본인의 생각(`myThought`로 따로 제공)은 제외한다.
+     *
+     * @param currentUserId 현재 조회 요청한 사용자 ID
+     * @param userKeywordId 사용자 키워드(게시물) ID
+     * @param cursor 이 ID보다 작은(이전에 작성된) 생각부터 조회한다. `null`이면 처음부터 조회한다.
+     * @param size 조회할 개수
+     * @param excludeBlockedAuthors 조회자와 차단 관계인 작성자의 생각을 제외할지 여부 (게시물 작성자가 조회하면 `false`)
+     *
+     * @return [ThoughtDetail] 목록
+     */
+    suspend fun findVisibleDetails(
+        currentUserId: UserId,
+        userKeywordId: UserKeywordId,
+        cursor: ThoughtId?,
+        size: Int,
+        excludeBlockedAuthors: Boolean,
+    ): List<ThoughtDetail>
+
+    /**
+     * 사용자가 게시물에 남긴 생각을 조회한다. (숨김 처리된 생각 포함)
+     *
+     * @param userKeywordId 사용자 키워드(게시물) ID
+     * @param authorId 생각 작성자 ID
+     *
+     * @return 남긴 생각이 있다면 [MyThought]를 반환하고, 없다면 `null`을 반환한다.
+     */
+    suspend fun findMine(
+        userKeywordId: UserKeywordId,
+        authorId: UserId,
+    ): MyThought?
 
     /**
      * 사용자가 게시물에 남긴 생각 중 신고 누적으로 숨김 처리된 생각이 있는지 확인한다.

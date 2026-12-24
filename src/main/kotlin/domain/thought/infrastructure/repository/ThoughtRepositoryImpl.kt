@@ -1,21 +1,31 @@
 package com.turnin.domain.thought.infrastructure.repository
 
+import com.turnin.common.db.DatabaseUtils.isNotBlockedRelationship
+import com.turnin.common.db.extension.filterActiveUser
 import com.turnin.common.db.schema.ThoughtEntity
 import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserKeywords
 import com.turnin.common.db.schema.Users
 import com.turnin.common.db.suspendTransaction
+import com.turnin.common.model.id.ThoughtId
 import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
+import com.turnin.domain.thought.domain.model.MyThought
 import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
+import com.turnin.domain.thought.domain.model.ThoughtDetail
 import com.turnin.domain.thought.domain.repository.ThoughtRepository
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toDomain
+import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toMyThought
+import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThoughtDetail
 import org.jetbrains.exposed.dao.id.EntityID
+import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.deleteWhere
+import org.jetbrains.exposed.sql.innerJoin
 import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.vendors.ForUpdateOption
 
@@ -52,6 +62,55 @@ class ThoughtRepositoryImpl : ThoughtRepository {
         }
 
         savedThoughtEntity.toDomain()
+    }
+
+    override suspend fun findVisibleDetails(
+        currentUserId: UserId,
+        userKeywordId: UserKeywordId,
+        cursor: ThoughtId?,
+        size: Int,
+        excludeBlockedAuthors: Boolean,
+    ): List<ThoughtDetail> = suspendTransaction {
+        // idx_thought_user_keyword_id (user_keyword_id, id)로 최신순 조회한다.
+        Thoughts
+            .innerJoin(
+                otherTable = Users,
+                onColumn = { Thoughts.authorId },
+                otherColumn = { Users.id },
+            ).select(
+                Thoughts.id,
+                Thoughts.userKeywordId,
+                Thoughts.authorId,
+                Thoughts.content,
+                Thoughts.createdAt,
+                Users.id,
+                Users.name,
+                Users.profileImageUrl,
+            ).where {
+                (Thoughts.userKeywordId eq userKeywordId.value) and
+                    Thoughts.hiddenAt.isNull() and
+                    (Thoughts.authorId neq currentUserId.value)
+            }.filterActiveUser()
+            .apply {
+                if (excludeBlockedAuthors) {
+                    andWhere { isNotBlockedRelationship(myUserId = currentUserId.value, Thoughts.authorId) }
+                }
+            }.apply { cursor?.let { andWhere { Thoughts.id less it.value } } }
+            .orderBy(Thoughts.id to SortOrder.DESC)
+            .limit(size)
+            .map { it.toThoughtDetail() }
+    }
+
+    override suspend fun findMine(
+        userKeywordId: UserKeywordId,
+        authorId: UserId,
+    ): MyThought? = suspendTransaction {
+        // uq_thought_user_keyword_author (user_keyword_id, author_id)로 조회한다.
+        Thoughts
+            .select(Thoughts.id, Thoughts.content, Thoughts.hiddenAt, Thoughts.createdAt)
+            .where { (Thoughts.userKeywordId eq userKeywordId.value) and (Thoughts.authorId eq authorId.value) }
+            .singleOrNull()
+            ?.toMyThought()
     }
 
     override suspend fun existsHidden(
