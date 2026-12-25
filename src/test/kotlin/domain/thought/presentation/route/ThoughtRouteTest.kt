@@ -25,6 +25,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.just
 import io.mockk.mockk
+import kotlin.test.assertFalse
 import org.junit.Test
 
 class ThoughtRouteTest {
@@ -512,26 +513,7 @@ class ThoughtRouteTest {
     }
 
     @Test
-    fun `생각 삭제 - 삭제 권한이 없으면 403 에러를 반환한다`() = testApplication {
-        coEvery { usecase.delete(UserId(1L), any()) } throws ThoughtException.NoPermissionToDelete()
-
-        testDeleteEndpoint(
-            endpoint = route.byId("10"),
-            testPlugin = {
-                testPlugin(
-                    authRouting = { thoughtRoutes(route, usecase) },
-                )
-            },
-            tokenSubject = "1",
-            expectedStatus = HttpStatusCode.Forbidden,
-            responseValidator = {
-                contains(ThoughtErrorCode.NoPermissionToDelete.code)
-            },
-        )
-    }
-
-    @Test
-    fun `생각 삭제 - 생각이 없으면 404 에러를 반환한다`() = testApplication {
+    fun `생각 삭제 - 생각이 없거나 삭제 권한이 없으면 404 에러를 반환한다`() = testApplication {
         coEvery { usecase.delete(UserId(1L), any()) } throws ThoughtException.ThoughtNotFound()
 
         testDeleteEndpoint(
@@ -545,6 +527,28 @@ class ThoughtRouteTest {
             expectedStatus = HttpStatusCode.NotFound,
             responseValidator = {
                 contains(ThoughtErrorCode.ThoughtNotFound.code)
+            },
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 예외에 로그용 메시지가 있어도 응답에는 포함하지 않는다`() = testApplication {
+        coEvery {
+            usecase.delete(UserId(1L), any())
+        } throws ThoughtException.ThoughtNotFound(message = "log only message")
+
+        testDeleteEndpoint(
+            endpoint = route.byId("10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.NotFound,
+            responseValidator = {
+                containsAll(ThoughtErrorCode.ThoughtNotFound.code, ThoughtErrorCode.ThoughtNotFound.description)
+                custom { body, _ -> assertFalse(body.contains("log only message")) }
             },
         )
     }

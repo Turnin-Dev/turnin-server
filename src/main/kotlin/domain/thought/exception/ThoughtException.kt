@@ -50,17 +50,11 @@ sealed class ThoughtException(
             cause = cause,
         )
 
-    /** 생각이 없거나 신고 누적으로 숨김 처리된 경우 */
-    class ThoughtNotFound :
+    /** 생각이 없거나 신고 누적으로 숨김 처리된 경우, 또는 삭제 권한이 없는 경우 */
+    class ThoughtNotFound(message: String = ThoughtErrorCode.ThoughtNotFound.description) :
         ThoughtException(
             code = ThoughtErrorCode.ThoughtNotFound,
             status = HttpStatusCode.NotFound,
-        )
-
-    /** 생각 작성자도 게시물 작성자도 아닌 사용자가 생각을 삭제하려는 경우 */
-    class NoPermissionToDelete :
-        ThoughtException(
-            code = ThoughtErrorCode.NoPermissionToDelete,
-            status = HttpStatusCode.Forbidden,
+            message = message,
         )
 }

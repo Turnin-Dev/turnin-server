@@ -53,13 +53,13 @@ class DeleteThoughtUseCaseTest {
     }
 
     @Test
-    fun `생각 작성자도 게시물 작성자도 아니면 삭제 권한 없음 예외가 발생하고 삭제하지 않는다`() = runTest {
+    fun `생각 작성자도 게시물 작성자도 아니면 생각 없음 예외가 발생하고 삭제하지 않는다`() = runTest {
         // given
         coEvery { thoughtRepository.findDeleteTarget(ThoughtId(10L)) } returns
             ThoughtDeleteTarget(ThoughtId(10L), authorId = UserId(2L), userKeywordOwnerId = UserId(1L))
 
         // when, then
-        assertFailsWith<ThoughtException.NoPermissionToDelete> {
+        assertFailsWith<ThoughtException.ThoughtNotFound> {
             usecase(UserId(3L), 10L)
         }
         coVerify(exactly = 0) { thoughtRepository.delete(ThoughtId(10L)) }

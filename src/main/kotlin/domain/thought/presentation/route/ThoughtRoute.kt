@@ -219,16 +219,11 @@ private fun RouteConfig.deleteThoughtDocs() {
                 - UI 메시지: "요청을 처리할 수 없어요. 잠시 후 다시 시도해 주세요."
             """.trimIndent()
         }
-        code(HttpStatusCode.Forbidden) {
-            description = """
-                생각 작성자도 게시물 작성자도 아닌 사용자가 삭제하려는 경우 (`${ThoughtErrorCode.NoPermissionToDelete.code}`)
-
-                - UI 메시지: "삭제할 수 없는 생각이에요."
-            """.trimIndent()
-        }
         code(HttpStatusCode.NotFound) {
             description = """
-                생각이 없거나 신고 누적으로 숨김 처리된 경우 (`${ThoughtErrorCode.ThoughtNotFound.code}`)
+                생각이 없거나 신고 누적으로 숨김 처리된 경우,
+                생각 작성자도 게시물 작성자도 아닌 사용자가 삭제하려는 경우 (`${ThoughtErrorCode.ThoughtNotFound.code}`)
+                (권한이 없을 때도 404를 반환해 생각의 존재 여부를 드러내지 않는다)
 
                 - UI 메시지: "이미 삭제되었거나 볼 수 없는 생각이에요."
             """.trimIndent()
