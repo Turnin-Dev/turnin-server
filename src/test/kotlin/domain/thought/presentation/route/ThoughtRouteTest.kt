@@ -1,6 +1,7 @@
 package com.turnin.domain.thought.presentation.route
 
 import com.turnin.common.exception.common.CommonErrorCode
+import com.turnin.common.model.id.ThoughtIdValidationException
 import com.turnin.common.model.id.UserId
 import com.turnin.common.route.Api
 import com.turnin.domain.thought.application.dto.MyThoughtDto
@@ -13,13 +14,16 @@ import com.turnin.domain.thought.domain.model.ThoughtContentValidationException
 import com.turnin.domain.thought.exception.ThoughtErrorCode
 import com.turnin.domain.thought.exception.ThoughtException
 import com.turnin.domain.thought.presentation.dto.CreateThoughtRequest
+import com.turnin.util.testDeleteEndpoint
 import com.turnin.util.testGetEndpoint
 import com.turnin.util.testPlugin
 import com.turnin.util.testPostEndpoint
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.just
 import io.mockk.mockk
 import org.junit.Test
 
@@ -409,6 +413,148 @@ class ThoughtRouteTest {
         testGetEndpoint(
             endpoint = route.byUserKeyword("3"),
             queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.InternalServerError,
+            responseValidator = {
+                contains("UEC001")
+            },
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 성공 시 204를 반환한다`() = testApplication {
+        coEvery { usecase.delete(UserId(1L), any()) } just Runs
+
+        testDeleteEndpoint(
+            endpoint = route.byId("10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.NoContent,
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 토큰의 사용자 ID와 경로의 생각 ID를 유스케이스에 전달한다`() = testApplication {
+        coEvery { usecase.delete(UserId(1L), any()) } just Runs
+
+        testDeleteEndpoint(
+            endpoint = route.byId("10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.NoContent,
+            additionalAssertions = {
+                coVerify(exactly = 1) { usecase.delete(UserId(1L), 10L) }
+            },
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 토큰 없이 요청 시 401 에러를 반환한다`() = testApplication {
+        testDeleteEndpoint(
+            endpoint = route.byId("10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = null,
+            expectedStatus = HttpStatusCode.Unauthorized,
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 생각 ID가 숫자가 아니면 400 에러를 반환한다`() = testApplication {
+        testDeleteEndpoint(
+            endpoint = route.byId("abc"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+            responseValidator = {
+                contains(CommonErrorCode.MalformedRequest.code)
+            },
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 생각 ID 유효성 검사 실패 시 400 에러를 반환한다`() = testApplication {
+        coEvery { usecase.delete(UserId(1L), any()) } throws ThoughtIdValidationException("invalid thought id")
+
+        testDeleteEndpoint(
+            endpoint = route.byId("0"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.BadRequest,
+            responseValidator = {
+                containsAll(CommonErrorCode.ValidationDefault.code, "invalid thought id")
+            },
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 삭제 권한이 없으면 403 에러를 반환한다`() = testApplication {
+        coEvery { usecase.delete(UserId(1L), any()) } throws ThoughtException.NoPermissionToDelete()
+
+        testDeleteEndpoint(
+            endpoint = route.byId("10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.Forbidden,
+            responseValidator = {
+                contains(ThoughtErrorCode.NoPermissionToDelete.code)
+            },
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 생각이 없으면 404 에러를 반환한다`() = testApplication {
+        coEvery { usecase.delete(UserId(1L), any()) } throws ThoughtException.ThoughtNotFound()
+
+        testDeleteEndpoint(
+            endpoint = route.byId("10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "1",
+            expectedStatus = HttpStatusCode.NotFound,
+            responseValidator = {
+                contains(ThoughtErrorCode.ThoughtNotFound.code)
+            },
+        )
+    }
+
+    @Test
+    fun `생각 삭제 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        coEvery { usecase.delete(UserId(1L), any()) } throws RuntimeException("unexpected error")
+
+        testDeleteEndpoint(
+            endpoint = route.byId("10"),
             testPlugin = {
                 testPlugin(
                     authRouting = { thoughtRoutes(route, usecase) },

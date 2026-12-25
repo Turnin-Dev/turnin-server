@@ -11,9 +11,11 @@ import com.turnin.common.db.schema.UserKeywordEntity
 import com.turnin.common.db.schema.Users
 import com.turnin.common.model.Role
 import com.turnin.common.model.SocialLoginProvider
+import com.turnin.common.model.id.ThoughtId
 import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
 import com.turnin.domain.thought.domain.model.ThoughtContent
+import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.util.db.TestDatabaseFactory
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -498,6 +500,79 @@ class ThoughtRepositoryImplTest {
         assertNull(result)
     }
 
+    @Test
+    fun `삭제 대상 조회 시 생각 작성자와 게시물 작성자를 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+
+        // when
+        val result = repository.findDeleteTarget(thought.id)
+
+        // then
+        assertEquals(ThoughtDeleteTarget(thought.id, authorId, ownerId), result)
+    }
+
+    @Test
+    fun `삭제 대상 조회 시 숨김 처리된 생각이면 null을 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        hideThought(userKeywordId, authorId)
+
+        // when
+        val result = repository.findDeleteTarget(thought.id)
+
+        // then
+        assertNull(result)
+    }
+
+    @Test
+    fun `삭제 대상 조회 시 생각이 없으면 null을 반환한다`() = runTest {
+        // when
+        val result = repository.findDeleteTarget(ThoughtId(999L))
+
+        // then
+        assertNull(result)
+    }
+
+    @Test
+    fun `생각 삭제 시 지정한 생각만 삭제한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val otherAuthorId = insertUserAndReturnId("3")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        val otherThought = repository.create(userKeywordId, otherAuthorId, ThoughtContent("다른 생각"))
+
+        // when
+        repository.delete(thought.id)
+
+        // then
+        assertEquals(listOf(otherThought.id.value), findAllThoughtIds())
+    }
+
+    @Test
+    fun `생각 삭제 시 숨김 처리된 생각은 삭제하지 않는다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        hideThought(userKeywordId, authorId)
+
+        // when
+        repository.delete(thought.id)
+
+        // then
+        assertEquals(listOf(thought.id.value), findAllThoughtIds())
+    }
+
     private suspend fun deactivateUser(userId: UserId) = TestDatabaseFactory.dbQuery {
         Users.update({ Users.id eq userId.value }) { it[isActive] = false }
     }
@@ -516,6 +591,10 @@ class ThoughtRepositoryImplTest {
         }) {
             it[hiddenAt] = OffsetDateTime.parse("2026-01-01T00:00:00Z")
         }
+    }
+
+    private suspend fun findAllThoughtIds(): List<Long> = TestDatabaseFactory.dbQuery {
+        Thoughts.selectAll().map { it[Thoughts.id].value }
     }
 
     private suspend fun countThoughts(): Long = TestDatabaseFactory.dbQuery {

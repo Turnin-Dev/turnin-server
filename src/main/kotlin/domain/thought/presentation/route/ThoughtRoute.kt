@@ -13,6 +13,7 @@ import com.turnin.domain.thought.presentation.dto.ThoughtListResponse
 import com.turnin.domain.thought.presentation.dto.ThoughtResponse
 import com.turnin.domain.thought.presentation.dto.toResponse
 import io.github.smiley4.ktoropenapi.config.RouteConfig
+import io.github.smiley4.ktoropenapi.delete
 import io.github.smiley4.ktoropenapi.get
 import io.github.smiley4.ktoropenapi.post
 import io.github.smiley4.ktoropenapi.route
@@ -52,6 +53,15 @@ fun AuthenticatedRoute.thoughtRoutes(route: Api.V1.Thought, usecase: ThoughtUseC
                 params.size,
             )
             call.respond(HttpStatusCode.OK, thoughtListDto.toResponse())
+        }
+
+        delete(route.byId(pathParam = "{thoughtId}"), { deleteThoughtDocs() }) {
+            val thoughtIdParam = call.parameters["thoughtId"]
+                ?.toLongOrNull()
+                .inputValidationAndReturn("생각 ID")
+            val requesterId = extractUserIdWithToken()
+            usecase.delete(requesterId, thoughtIdParam)
+            call.respond(HttpStatusCode.NoContent)
         }
     }
 }
@@ -178,6 +188,49 @@ private fun RouteConfig.getThoughtsDocs() {
                 게시물을 조회할 수 없는 경우 (존재하지 않음, 비활성화, 차단 관계) (`${ThoughtErrorCode.UserKeywordNotFound.code}`)
 
                 - UI 메시지: "삭제되었거나 볼 수 없는 게시물이에요."
+            """.trimIndent()
+        }
+    }
+}
+
+private fun RouteConfig.deleteThoughtDocs() {
+    summary = "생각 삭제"
+    description = """
+        생각을 삭제한다. 삭제 후 같은 게시물에 다시 생각을 남길 수 있다.
+
+        - 생각 작성자 본인 또는 생각이 달린 게시물(사용자 키워드)의 작성자만 삭제할 수 있다.
+        - 차단 관계여도 차단 전에 달린 생각은 각 사용자가 직접 삭제할 수 있다.
+        - 신고 누적으로 숨김 처리된 생각은 삭제할 수 없다. (없는 생각으로 처리)
+    """.trimIndent()
+    request {
+        pathParameter<Long>("thoughtId") {
+            description = "삭제할 생각 ID"
+        }
+    }
+    response {
+        code(HttpStatusCode.NoContent) {
+            description = "삭제 성공"
+        }
+        code(HttpStatusCode.BadRequest) {
+            description = """
+                생각 ID가 0 이하인 경우 (`${CommonErrorCode.ValidationDefault.code}`),
+                생각 ID 형식이 잘못된 경우 (`${CommonErrorCode.MalformedRequest.code}`)
+
+                - UI 메시지: "요청을 처리할 수 없어요. 잠시 후 다시 시도해 주세요."
+            """.trimIndent()
+        }
+        code(HttpStatusCode.Forbidden) {
+            description = """
+                생각 작성자도 게시물 작성자도 아닌 사용자가 삭제하려는 경우 (`${ThoughtErrorCode.NoPermissionToDelete.code}`)
+
+                - UI 메시지: "삭제할 수 없는 생각이에요."
+            """.trimIndent()
+        }
+        code(HttpStatusCode.NotFound) {
+            description = """
+                생각이 없거나 신고 누적으로 숨김 처리된 경우 (`${ThoughtErrorCode.ThoughtNotFound.code}`)
+
+                - UI 메시지: "이미 삭제되었거나 볼 수 없는 생각이에요."
             """.trimIndent()
         }
     }

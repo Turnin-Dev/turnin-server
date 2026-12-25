@@ -13,15 +13,18 @@ import com.turnin.common.model.id.UserKeywordId
 import com.turnin.domain.thought.domain.model.MyThought
 import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
+import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.domain.thought.domain.model.ThoughtDetail
 import com.turnin.domain.thought.domain.repository.ThoughtRepository
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toDomain
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toMyThought
+import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThoughtDeleteTarget
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThoughtDetail
 import org.jetbrains.exposed.dao.id.EntityID
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.deleteWhere
@@ -125,6 +128,22 @@ class ThoughtRepositoryImpl : ThoughtRepository {
                     Thoughts.hiddenAt.isNotNull()
             }.limit(1)
             .any()
+    }
+
+    override suspend fun findDeleteTarget(thoughtId: ThoughtId): ThoughtDeleteTarget? = suspendTransaction {
+        Thoughts
+            .innerJoin(
+                otherTable = UserKeywords,
+                onColumn = { Thoughts.userKeywordId },
+                otherColumn = { UserKeywords.id },
+            ).select(Thoughts.id, Thoughts.authorId, UserKeywords.userId)
+            .where { (Thoughts.id eq thoughtId.value) and Thoughts.hiddenAt.isNull() }
+            .singleOrNull()
+            ?.toThoughtDeleteTarget()
+    }
+
+    override suspend fun delete(thoughtId: ThoughtId): Unit = suspendTransaction {
+        Thoughts.deleteWhere { (id eq thoughtId.value) and hiddenAt.isNull() }
     }
 
     override suspend fun deleteAllByUserId(userId: UserId): Unit = suspendTransaction {

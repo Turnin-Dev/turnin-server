@@ -2,6 +2,7 @@ package com.turnin.domain.thought.infrastructure.mapper
 
 import com.turnin.common.db.schema.ThoughtEntity
 import com.turnin.common.db.schema.Thoughts
+import com.turnin.common.db.schema.UserKeywords
 import com.turnin.common.db.schema.Users
 import com.turnin.common.model.UserName
 import com.turnin.common.model.id.ThoughtId
@@ -11,6 +12,7 @@ import com.turnin.domain.thought.domain.model.MyThought
 import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtAuthor
 import com.turnin.domain.thought.domain.model.ThoughtContent
+import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.domain.thought.domain.model.ThoughtDetail
 import org.jetbrains.exposed.sql.ResultRow
 
@@ -55,4 +57,14 @@ internal object ThoughtMapper {
             createdAt = this[Thoughts.createdAt].toEpochSecond(),
         )
     }
+
+    /**
+     * `thought`와 게시물 작성자(`user_keyword.user_id`) 컬럼을 포함한 조회 결과를 [ThoughtDeleteTarget]으로 변환한다.
+     */
+    fun ResultRow.toThoughtDeleteTarget(): ThoughtDeleteTarget =
+        ThoughtDeleteTarget(
+            id = ThoughtId(this[Thoughts.id].value),
+            authorId = UserId(this[Thoughts.authorId].value),
+            userKeywordOwnerId = UserId(this[UserKeywords.userId].value),
+        )
 }
