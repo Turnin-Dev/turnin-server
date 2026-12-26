@@ -103,6 +103,8 @@ object Api {
             const val TAG = "Thought"
 
             fun byUserKeyword(pathParam: String): String = "${UserKeyword.ROUTE}/$pathParam$ROUTE"
+
+            fun byId(pathParam: String): String = "$ROUTE/$pathParam"
         }
 
         object ContentReport {

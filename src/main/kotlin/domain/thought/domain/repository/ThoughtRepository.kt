@@ -7,6 +7,7 @@ import com.turnin.common.model.id.UserKeywordId
 import com.turnin.domain.thought.domain.model.MyThought
 import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
+import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.domain.thought.domain.model.ThoughtDetail
 
 interface ThoughtRepository {
@@ -91,6 +92,24 @@ interface ThoughtRepository {
         userKeywordId: UserKeywordId,
         authorId: UserId,
     ): Boolean
+
+    /**
+     * 삭제할 생각과 그 생각이 달린 게시물의 작성자를 조회한다. (신고 누적으로 숨김 처리된 생각 제외)
+     *
+     * @param thoughtId 생각 ID
+     *
+     * @return 생각이 있다면 [ThoughtDeleteTarget]을 반환하고, 없거나 숨김 처리되었다면 `null`을 반환한다.
+     */
+    suspend fun findDeleteTarget(thoughtId: ThoughtId): ThoughtDeleteTarget?
+
+    /**
+     * 생각을 삭제한다. (하드 삭제)
+     *
+     * 조회 이후 숨김 처리된 생각은 삭제하지 않는다. (숨김 처리 후 삭제하고 다시 작성하는 것을 방지)
+     *
+     * @param thoughtId 생각 ID
+     */
+    suspend fun delete(thoughtId: ThoughtId)
 
     /**
      * 사용자와 관련된 생각을 전부 삭제한다.

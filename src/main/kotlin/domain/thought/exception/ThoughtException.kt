@@ -49,4 +49,12 @@ sealed class ThoughtException(
             status = HttpStatusCode.Conflict,
             cause = cause,
         )
+
+    /** 생각이 없거나 신고 누적으로 숨김 처리된 경우, 또는 삭제 권한이 없는 경우 */
+    class ThoughtNotFound(message: String = ThoughtErrorCode.ThoughtNotFound.description) :
+        ThoughtException(
+            code = ThoughtErrorCode.ThoughtNotFound,
+            status = HttpStatusCode.NotFound,
+            message = message,
+        )
 }

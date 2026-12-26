@@ -23,6 +23,9 @@ sealed class ThoughtErrorCode(
 
     /** 신고 누적으로 숨김 처리된 생각이 있는 게시물에 다시 남기려는 경우 */
     data object HiddenThoughtExists : ThoughtErrorCode(TH005, "숨김 처리된 생각이 있어 다시 남길 수 없습니다.")
+
+    /** 생각이 없거나 신고 누적으로 숨김 처리된 경우, 또는 삭제 권한이 없는 경우 (생각의 존재 여부를 드러내지 않는다) */
+    data object ThoughtNotFound : ThoughtErrorCode(TH006, "생각을 찾을 수 없습니다.")
 }
 
 private const val TH001 = "TH001"
@@ -30,3 +33,4 @@ private const val TH002 = "TH002"
 private const val TH003 = "TH003"
 private const val TH004 = "TH004"
 private const val TH005 = "TH005"
+private const val TH006 = "TH006"
