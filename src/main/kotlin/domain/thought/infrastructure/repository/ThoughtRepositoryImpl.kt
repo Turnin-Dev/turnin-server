@@ -7,9 +7,12 @@ import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserKeywords
 import com.turnin.common.db.schema.Users
 import com.turnin.common.db.suspendTransaction
+import com.turnin.common.db.updateWithTimestamp
 import com.turnin.common.model.id.ThoughtId
 import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
+import com.turnin.common.util.TurninDateTime
+import com.turnin.common.util.toOffsetDateTime
 import com.turnin.domain.thought.domain.model.MyThought
 import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
@@ -142,8 +145,21 @@ class ThoughtRepositoryImpl : ThoughtRepository {
             ?.toThoughtDeleteTarget()
     }
 
-    override suspend fun delete(thoughtId: ThoughtId): Unit = suspendTransaction {
-        Thoughts.deleteWhere { (id eq thoughtId.value) and hiddenAt.isNull() }
+    override suspend fun delete(thoughtId: ThoughtId): Boolean = suspendTransaction {
+        Thoughts.deleteWhere { (id eq thoughtId.value) and hiddenAt.isNull() } > 0
+    }
+
+    override suspend fun findVisibleById(thoughtId: ThoughtId): Thought? = suspendTransaction {
+        ThoughtEntity
+            .find { (Thoughts.id eq thoughtId.value) and Thoughts.hiddenAt.isNull() }
+            .singleOrNull()
+            ?.toDomain()
+    }
+
+    override suspend fun hide(thoughtId: ThoughtId): Boolean = suspendTransaction {
+        Thoughts.updateWithTimestamp({ (Thoughts.id eq thoughtId.value) and Thoughts.hiddenAt.isNull() }) {
+            it[hiddenAt] = TurninDateTime.now().toOffsetDateTime()
+        } > 0
     }
 
     override suspend fun deleteAllByUserId(userId: UserId): Unit = suspendTransaction {

@@ -13,7 +13,7 @@ import org.jetbrains.exposed.sql.ReferenceOption
  *
  * 신고 시점의 콘텐츠 내용을 스냅샷으로 함께 보관하며, 원본 콘텐츠가 삭제되어도 유지된다.
  * [contentId]는 [contentType]에 따라 참조 대상 테이블이 달라지므로 FK를 두지 않는다.
- * (질문: `ping_pong.id`, 답변: `ping_pong_answer.id`)
+ * (Ex. `THOUGHT`: `thought.id`)
  */
 object ContentReports : BaseLongIdTable("content_report") {
     val reporterId = reference("reporter_id", Users, onDelete = ReferenceOption.CASCADE)

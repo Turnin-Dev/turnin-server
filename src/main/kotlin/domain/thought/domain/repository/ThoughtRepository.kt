@@ -108,8 +108,30 @@ interface ThoughtRepository {
      * 조회 이후 숨김 처리된 생각은 삭제하지 않는다. (숨김 처리 후 삭제하고 다시 작성하는 것을 방지)
      *
      * @param thoughtId 생각 ID
+     *
+     * @return 삭제했다면 `true`, 생각이 없거나 숨김 처리되어 삭제하지 않았다면 `false`를 반환한다.
      */
-    suspend fun delete(thoughtId: ThoughtId)
+    suspend fun delete(thoughtId: ThoughtId): Boolean
+
+    /**
+     * 노출 중인 생각을 조회한다. (신고 누적으로 숨김 처리된 생각 제외)
+     *
+     * @param thoughtId 생각 ID
+     *
+     * @return 노출 중인 생각이 있다면 [Thought]를 반환하고, 없거나 숨김 처리되었다면 `null`을 반환한다.
+     */
+    suspend fun findVisibleById(thoughtId: ThoughtId): Thought?
+
+    /**
+     * 생각을 숨김 처리한다. (신고 누적)
+     *
+     * 이미 숨김 처리된 생각은 숨김 시각을 바꾸지 않는다.
+     *
+     * @param thoughtId 생각 ID
+     *
+     * @return 숨김 처리했다면 `true`, 생각이 없거나 이미 숨김 처리되었다면 `false`를 반환한다.
+     */
+    suspend fun hide(thoughtId: ThoughtId): Boolean
 
     /**
      * 사용자와 관련된 생각을 전부 삭제한다.

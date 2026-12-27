@@ -13,7 +13,7 @@ val contentReportModule = module {
     single<ContentReportRepository> { ContentReportRepositoryImpl() }
 
     // Provider
-    single<ReportableContentProvider> { ReportableContentProviderImpl(get()) }
+    single<ReportableContentProvider> { ReportableContentProviderImpl(get(), get()) }
 
     // UseCases
     single { CreateContentReportUseCase(get(), get()) }

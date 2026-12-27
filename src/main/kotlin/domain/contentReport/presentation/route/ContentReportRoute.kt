@@ -32,12 +32,12 @@ fun AuthenticatedRoute.contentReportRoutes(route: Api.V1.ContentReport, usecase:
 private fun RouteConfig.createContentReportDocs() {
     summary = "콘텐츠 신고"
     description = """
-        콘텐츠(핑퐁 질문/답변)를 신고한다. 신고 시점의 콘텐츠 내용은 스냅샷으로 함께 보관된다.
+        콘텐츠를 신고한다. 신고 시점의 콘텐츠 내용은 스냅샷으로 함께 보관된다.
 
-        - `contentType`에 따라 `contentId`가 가리키는 대상이 다르다. (Ex. `PING_PONG_QUESTION`: 핑퐁 ID, `PING_PONG_ANSWER`: 핑퐁 답변 ID)
+        - `contentType`에 따라 `contentId`가 가리키는 대상이 다르다. (Ex. `THOUGHT`: 생각 ID)
         - 신고 사유는 `GET /report/reason`으로 조회한 목록을 사용한다.
         - 동일 콘텐츠는 한 번만 신고할 수 있으며, 차단 관계여도 신고할 수 있다.
-        - 신고가 ${ContentReportPolicy.HIDE_THRESHOLD}회 누적되면 콘텐츠가 숨김 처리된다. (질문이 숨김 처리되면 핑퐁 전체가, 답변이 숨김 처리되면 답변만 목록에서 제외)
+        - 신고가 ${ContentReportPolicy.HIDE_THRESHOLD}회 누적되면 콘텐츠가 숨김 처리되어 목록에서 제외된다.
     """.trimIndent()
     request {
         body<CreateContentReportRequest> {
