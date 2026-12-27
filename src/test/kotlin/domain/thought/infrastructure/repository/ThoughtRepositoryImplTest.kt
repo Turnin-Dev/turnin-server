@@ -577,12 +577,14 @@ class ThoughtRepositoryImplTest {
     }
 
     @Test
-    fun `노출 중인 생각 조회 시 생각을 반환한다`() = runTest {
+    fun `노출 중인 생각 조회 시 지정한 생각을 반환한다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val authorId = insertUserAndReturnId("2")
+        val otherAuthorId = insertUserAndReturnId("3")
         val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
         val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        repository.create(userKeywordId, otherAuthorId, ThoughtContent("다른 생각"))
 
         // when
         val result = repository.findVisibleById(thought.id)
@@ -609,6 +611,12 @@ class ThoughtRepositoryImplTest {
 
     @Test
     fun `노출 중인 생각 조회 시 생각이 없으면 null을 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val otherAuthorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        repository.create(userKeywordId, otherAuthorId, ThoughtContent("다른 생각"))
+
         // when
         val result = repository.findVisibleById(ThoughtId(999L))
 
@@ -617,12 +625,14 @@ class ThoughtRepositoryImplTest {
     }
 
     @Test
-    fun `생각 숨김 처리 시 숨김 시각을 기록하고 true를 반환한다`() = runTest {
+    fun `생각 숨김 처리 시 지정한 생각만 숨김 시각을 기록하고 true를 반환한다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val authorId = insertUserAndReturnId("2")
+        val otherAuthorId = insertUserAndReturnId("3")
         val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
         val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        val otherThought = repository.create(userKeywordId, otherAuthorId, ThoughtContent("다른 생각"))
 
         // when
         val result = repository.hide(thought.id)
@@ -630,6 +640,7 @@ class ThoughtRepositoryImplTest {
         // then
         assertTrue(result)
         assertNotNull(findHiddenAt(thought.id))
+        assertNull(findHiddenAt(otherThought.id))
     }
 
     @Test
