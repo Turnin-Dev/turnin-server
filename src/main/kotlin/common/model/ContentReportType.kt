@@ -9,4 +9,7 @@ enum class ContentReportType {
 
     /** 핑퐁 답변 */
     PING_PONG_ANSWER,
+
+    /** 다양한 생각 */
+    THOUGHT,
 }

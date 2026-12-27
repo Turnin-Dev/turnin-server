@@ -3,6 +3,7 @@ package com.turnin.domain.contentReport.application.usecase.integration
 import com.turnin.common.db.schema.ContentReports
 import com.turnin.common.db.schema.KeywordEntity
 import com.turnin.common.db.schema.PingPongs
+import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserEntity
 import com.turnin.common.db.schema.UserKeywordEntity
 import com.turnin.common.model.ContentReportType
@@ -21,6 +22,9 @@ import com.turnin.domain.discover.util.TestVectorFixture.toPgVectorString
 import com.turnin.domain.pingPong.application.provider.PingPongContentReportApi
 import com.turnin.domain.pingPong.domain.model.PingPongQuestionContent
 import com.turnin.domain.pingPong.infrastructure.repository.PingPongRepositoryImpl
+import com.turnin.domain.thought.application.provider.ThoughtContentReportApi
+import com.turnin.domain.thought.domain.model.ThoughtContent
+import com.turnin.domain.thought.infrastructure.repository.ThoughtRepositoryImpl
 import com.turnin.util.db.PostgresRule
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
@@ -43,9 +47,13 @@ class CreateContentReportUseCaseIntegrationTest {
 
     private val contentReportRepository = ContentReportRepositoryImpl()
     private val pingPongRepository = PingPongRepositoryImpl()
+    private val thoughtRepository = ThoughtRepositoryImpl()
     private val usecase = CreateContentReportUseCase(
         contentReportRepository,
-        ReportableContentProviderImpl(PingPongContentReportApi(pingPongRepository)),
+        ReportableContentProviderImpl(
+            PingPongContentReportApi(pingPongRepository),
+            ThoughtContentReportApi(thoughtRepository),
+        ),
     )
 
     @Test
@@ -115,6 +123,34 @@ class CreateContentReportUseCaseIntegrationTest {
         }
         assertEquals(5L, reportCount)
         assertNotNull(questionHiddenAt)
+    }
+
+    @Test
+    fun `생각에 신고가 5건 누적되면 신고 5건이 저장되고 생각이 숨김 처리된다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("owner")
+        val authorId = insertUserAndReturnId("author")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId)
+        val thought = thoughtRepository.create(userKeywordId, authorId, ThoughtContent("생각 내용"))
+        val thoughtReportDto = ContentReportDto(
+            contentType = ContentReportType.THOUGHT,
+            contentId = thought.id.value,
+            // 기존 initData에서 생성된 신고 사유
+            reasonId = 1L,
+        )
+
+        // when
+        repeat(5) { index ->
+            usecase(insertUserAndReturnId("reporter$index"), thoughtReportDto)
+        }
+
+        // then
+        val (reportCount, thoughtHiddenAt) = dbRule.dbQuery {
+            ContentReports.selectAll().where { ContentReports.contentType eq ContentReportType.THOUGHT }.count() to
+                Thoughts.selectAll().where { Thoughts.id eq thought.id.value }.single()[Thoughts.hiddenAt]
+        }
+        assertEquals(5L, reportCount)
+        assertNotNull(thoughtHiddenAt)
     }
 
     private fun questionReportDto(pingPongId: PingPongId) = ContentReportDto(
