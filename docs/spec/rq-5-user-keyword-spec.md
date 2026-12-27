@@ -5,6 +5,7 @@
 - (날짜) | 문서 목차 정리, 신고된 게시물 삭제 후 1년 파기 정책 추가
 - 2026.12.17 | 생각 받기 설정 추가
 - 2026.12.21 | 수정 요청에서 키워드 제거
+- 2026.12.27 | 삭제 시 다양한 생각 보존 추가
 
 # 개요 및 요구사항
 
@@ -46,6 +47,7 @@
 - **[삭제]**
     - 사용자는 본인 키워드를 삭제할 수 있음.
     - 게시물에 달린 핑퐁 (질문/답변)은 신고 여부와 관계없이 함께 삭제됨.
+    - 게시물에 달린 다양한 생각은 삭제하지 않고 보존하며, 생각 작성자의 '내가 남긴 생각'에서만 표시됨. ([thoughts-spec.md](rq-33-thoughts-spec.md))
     - 신고 내역이 없는 게시물은 즉시 삭제됨.
     - 신고 내역이 있는 게시물은 비활성화되어 사용자에게 노출되지 않고, 삭제 시각을 기록해 1년간 격리 보관 후 신고 내역과 함께 파기됨.
     - 계정 탈퇴 시 게시물 처리는 [account-deletion.md](rq-3-account-deletion.md)를 따름.
@@ -68,7 +70,7 @@
             - `idx_user_keyword_deleted_at`: 파기 배치 조회용 부분 인덱스 (`deleted_at IS NOT NULL`)
             - `uq_user_id_keyword_id`: 사용자별 키워드 중복 등록 방지
     - 삭제 처리 (`DeleteUserKeywordUseCase`, 하나의 트랜잭션):
-        - 신고 내역 없음: 게시물 삭제, 핑퐁은 FK `ON DELETE CASCADE`로 함께 삭제.
+        - 신고 내역 없음: 게시물 삭제, 핑퐁은 FK `ON DELETE CASCADE`로 함께 삭제, 생각은 FK `ON DELETE SET NULL`로 게시물 연결만 끊김.
         - 신고 내역 있음: `report.reported_user_keyword_id`가 `ON DELETE RESTRICT`이므로 삭제할 수 없어, 비활성화 + `deleted_at` 기록 (`softDelete`) 후 핑퐁을 명시적으로 삭제.
         - 핑퐁 삭제는 유스케이스에서만 수행하고, 리포지토리의 비활성화 메서드에 두지 않음. (관리자 숨김 시 핑퐁 유지)
     - 파기 배치 (`HardDeleteExpiredUserKeywordsBatch` → `HardDeleteExpiredUserKeywordsUseCase`):
