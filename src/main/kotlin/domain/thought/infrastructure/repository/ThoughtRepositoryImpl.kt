@@ -145,8 +145,8 @@ class ThoughtRepositoryImpl : ThoughtRepository {
             ?.toThoughtDeleteTarget()
     }
 
-    override suspend fun delete(thoughtId: ThoughtId): Unit = suspendTransaction {
-        Thoughts.deleteWhere { (id eq thoughtId.value) and hiddenAt.isNull() }
+    override suspend fun delete(thoughtId: ThoughtId): Boolean = suspendTransaction {
+        Thoughts.deleteWhere { (id eq thoughtId.value) and hiddenAt.isNull() } > 0
     }
 
     override suspend fun findVisibleById(thoughtId: ThoughtId): Thought? = suspendTransaction {

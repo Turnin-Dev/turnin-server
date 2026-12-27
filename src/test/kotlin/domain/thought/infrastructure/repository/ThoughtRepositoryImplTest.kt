@@ -542,7 +542,7 @@ class ThoughtRepositoryImplTest {
     }
 
     @Test
-    fun `생각 삭제 시 지정한 생각만 삭제한다`() = runTest {
+    fun `생각 삭제 시 지정한 생각만 삭제하고 true를 반환한다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val authorId = insertUserAndReturnId("2")
@@ -552,14 +552,15 @@ class ThoughtRepositoryImplTest {
         val otherThought = repository.create(userKeywordId, otherAuthorId, ThoughtContent("다른 생각"))
 
         // when
-        repository.delete(thought.id)
+        val result = repository.delete(thought.id)
 
         // then
+        assertTrue(result)
         assertEquals(listOf(otherThought.id.value), findAllThoughtIds())
     }
 
     @Test
-    fun `생각 삭제 시 숨김 처리된 생각은 삭제하지 않는다`() = runTest {
+    fun `생각 삭제 시 숨김 처리된 생각은 삭제하지 않고 false를 반환한다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val authorId = insertUserAndReturnId("2")
@@ -568,9 +569,10 @@ class ThoughtRepositoryImplTest {
         hideThought(userKeywordId, authorId)
 
         // when
-        repository.delete(thought.id)
+        val result = repository.delete(thought.id)
 
         // then
+        assertFalse(result)
         assertEquals(listOf(thought.id.value), findAllThoughtIds())
     }
 

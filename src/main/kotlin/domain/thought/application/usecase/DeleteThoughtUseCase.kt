@@ -12,7 +12,7 @@ import com.turnin.domain.thought.exception.ThoughtException
  * 생각 작성자 또는 생각이 달린 게시물(사용자 키워드)의 작성자만 삭제할 수 있다.
  * 차단 관계여도 차단 전에 달린 생각은 각 사용자가 직접 삭제할 수 있다.
  *
- * @throws [ThoughtException.ThoughtNotFound] 생각이 없거나 신고 누적으로 숨김 처리된 경우, 또는 생각 작성자도 게시물 작성자도 아닌 경우
+ * @throws [ThoughtException.ThoughtNotFound] 생각이 없거나 신고 누적으로 숨김 처리된 경우(삭제 도중 숨김 처리된 경우 포함), 또는 생각 작성자도 게시물 작성자도 아닌 경우
  */
 class DeleteThoughtUseCase(
     private val thoughtRepository: ThoughtRepository,
@@ -37,7 +37,13 @@ class DeleteThoughtUseCase(
             )
         }
 
-        // 조회 이후 동시에 삭제된 경우에도 결과(삭제됨)는 같으므로 삭제 여부는 확인하지 않는다.
-        thoughtRepository.delete(thoughtIdVO)
+        // 조회 이후 신고 누적으로 숨김 처리되면 삭제되지 않으므로, 성공으로 응답하지 않도록 삭제 여부를 확인한다.
+        // (숨김 해제 시 삭제했다고 응답한 생각이 다시 노출되는 것을 방지. 동시에 먼저 삭제된 경우도 같은 예외로 처리한다)
+        val isDeleted = thoughtRepository.delete(thoughtIdVO)
+        if (!isDeleted) {
+            throw ThoughtException.ThoughtNotFound(
+                message = "삭제 도중 숨김 처리되었거나 이미 삭제됨 | requesterId=${requesterId.value}, thoughtId=$thoughtId",
+            )
+        }
     }
 }
