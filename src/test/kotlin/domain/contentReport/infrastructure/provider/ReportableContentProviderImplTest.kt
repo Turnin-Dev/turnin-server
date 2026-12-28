@@ -129,7 +129,7 @@ class ReportableContentProviderImplTest {
     @Test
     fun `생각 조회 시 생각 작성자를 작성자로, 생각 내용을 스냅샷으로 반환한다`() = runTest {
         // given
-        coEvery { thoughtRepository.findVisibleById(ThoughtId(30L)) } returns Thought(
+        coEvery { thoughtRepository.findReportTarget(ThoughtId(30L)) } returns Thought(
             id = ThoughtId(30L),
             userKeywordId = UserKeywordId(3L),
             authorId = UserId(4L),
@@ -147,7 +147,7 @@ class ReportableContentProviderImplTest {
     @Test
     fun `생각 조회 시 생각이 없으면 null을 반환한다`() = runTest {
         // given
-        coEvery { thoughtRepository.findVisibleById(ThoughtId(30L)) } returns null
+        coEvery { thoughtRepository.findReportTarget(ThoughtId(30L)) } returns null
 
         // when
         val result = provider.findVisible(ContentReportType.THOUGHT, 30L)

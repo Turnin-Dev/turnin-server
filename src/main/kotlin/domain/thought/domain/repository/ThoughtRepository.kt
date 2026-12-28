@@ -96,6 +96,8 @@ interface ThoughtRepository {
     /**
      * 삭제할 생각과 그 생각이 달린 게시물의 작성자를 조회한다. (신고 누적으로 숨김 처리된 생각 제외)
      *
+     * 게시물이 삭제되었거나 숨김 처리된 경우에도 생각을 조회하며, 게시물 작성자는 `null`로 반환한다.
+     *
      * @param thoughtId 생각 ID
      *
      * @return 생각이 있다면 [ThoughtDeleteTarget]을 반환하고, 없거나 숨김 처리되었다면 `null`을 반환한다.
@@ -114,13 +116,16 @@ interface ThoughtRepository {
     suspend fun delete(thoughtId: ThoughtId): Boolean
 
     /**
-     * 노출 중인 생각을 조회한다. (신고 누적으로 숨김 처리된 생각 제외)
+     * 신고할 생각을 조회한다.
+     *
+     * 다른 사용자에게 보이는 생각만 신고할 수 있으므로, 신고 누적으로 숨김 처리된 생각과
+     * 볼 수 없는 게시물(삭제, 숨김)에 달린 생각은 제외한다. (볼 수 없는 게시물의 생각은 작성자 본인에게만 보인다)
      *
      * @param thoughtId 생각 ID
      *
-     * @return 노출 중인 생각이 있다면 [Thought]를 반환하고, 없거나 숨김 처리되었다면 `null`을 반환한다.
+     * @return 신고할 수 있는 생각이 있다면 [Thought]를 반환하고, 없다면 `null`을 반환한다.
      */
-    suspend fun findVisibleById(thoughtId: ThoughtId): Thought?
+    suspend fun findReportTarget(thoughtId: ThoughtId): Thought?
 
     /**
      * 생각을 숨김 처리한다. (신고 누적)
@@ -134,19 +139,11 @@ interface ThoughtRepository {
     suspend fun hide(thoughtId: ThoughtId): Boolean
 
     /**
-     * 사용자와 관련된 생각을 전부 삭제한다.
+     * 작성자가 남긴 생각을 전부 삭제한다. (계정 삭제)
      *
-     * - 사용자가 다른 게시물에 남긴 생각
-     * - 사용자의 게시물(사용자 키워드)에 달린 모든 생각
+     * 작성자의 게시물에 다른 사용자가 남긴 생각은 생각 작성자의 글이므로 삭제하지 않는다.
      *
-     * @param userId 사용자 ID
+     * @param authorId 생각 작성자 ID
      */
-    suspend fun deleteAllByUserId(userId: UserId)
-
-    /**
-     * 게시물(사용자 키워드)에 달린 생각을 전부 삭제한다.
-     *
-     * @param userKeywordId 사용자 키워드(게시물) ID
-     */
-    suspend fun deleteAllByUserKeywordId(userKeywordId: UserKeywordId)
+    suspend fun deleteAllByAuthorId(authorId: UserId)
 }

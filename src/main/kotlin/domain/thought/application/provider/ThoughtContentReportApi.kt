@@ -9,14 +9,14 @@ import com.turnin.domain.thought.domain.repository.ThoughtRepository
  */
 class ThoughtContentReportApi(private val thoughtRepository: ThoughtRepository) {
     /**
-     * 노출 중인 생각을 신고 대상 정보로 조회한다.
+     * 다른 사용자에게 노출 중인 생각을 신고 대상 정보로 조회한다.
      *
      * @param thoughtId 생각 ID
      *
-     * @return 노출 중인 생각이 있다면 [ReportableThoughtDto]를 반환하고, 없거나 숨김 처리되었다면 `null`을 반환한다.
+     * @return 신고할 수 있는 생각이 있다면 [ReportableThoughtDto]를 반환하고, 없거나 숨김 처리되었거나 볼 수 없는 게시물의 생각이라면 `null`을 반환한다.
      */
     suspend fun findVisible(thoughtId: ThoughtId): ReportableThoughtDto? =
-        thoughtRepository.findVisibleById(thoughtId)?.let {
+        thoughtRepository.findReportTarget(thoughtId)?.let {
             ReportableThoughtDto(authorId = it.authorId, content = it.content.value)
         }
 

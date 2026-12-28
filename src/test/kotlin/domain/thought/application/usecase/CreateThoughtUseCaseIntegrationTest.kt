@@ -101,7 +101,6 @@ class CreateThoughtUseCaseIntegrationTest {
         // when
         val creation = newSuspendedTransaction {
             userKeywordRepository.softDelete(ownerId, userKeywordId)
-            thoughtRepository.deleteAllByUserKeywordId(userKeywordId)
 
             runInOtherThread { usecase(authorId, userKeywordId.value, "생각") }.also { awaitLockWaiting(it) }
         }.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -151,7 +150,7 @@ class CreateThoughtUseCaseIntegrationTest {
     }
 
     @Test
-    fun `생각 작성이 먼저 진행 중이면 신고된 게시물 소유자의 탈퇴는 대기 후 해당 생각까지 삭제한다`() = runTest {
+    fun `생각 작성이 먼저 진행 중이면 신고된 게시물 소유자의 탈퇴는 대기 후 완료되고 생각은 보존된다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("1")
         val authorId = insertUserAndReturnId("2")
@@ -168,7 +167,7 @@ class CreateThoughtUseCaseIntegrationTest {
 
         // then
         assertTrue(withdrawal.isSuccess)
-        assertEquals(0L, countThoughts())
+        assertEquals(1L, countThoughts())
     }
 
     @Test

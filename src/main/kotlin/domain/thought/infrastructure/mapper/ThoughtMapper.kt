@@ -1,6 +1,5 @@
 package com.turnin.domain.thought.infrastructure.mapper
 
-import com.turnin.common.db.schema.ThoughtEntity
 import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserKeywords
 import com.turnin.common.db.schema.Users
@@ -17,23 +16,28 @@ import com.turnin.domain.thought.domain.model.ThoughtDetail
 import org.jetbrains.exposed.sql.ResultRow
 
 internal object ThoughtMapper {
-    fun ThoughtEntity.toDomain(): Thought =
+    /**
+     * `thought`와 게시물(`user_keyword`)을 JOIN한 조회 결과를 [Thought]로 변환한다.
+     */
+    fun ResultRow.toThought(): Thought =
         Thought(
-            id = ThoughtId(this.id.value),
-            userKeywordId = UserKeywordId(this.userKeywordId.value),
-            authorId = UserId(this.authorId.value),
-            content = ThoughtContent(this.content),
-            createdAt = this.createdAt.toEpochSecond(),
+            id = ThoughtId(this[Thoughts.id].value),
+            userKeywordId = UserKeywordId(this[UserKeywords.id].value),
+            authorId = UserId(this[Thoughts.authorId].value),
+            content = ThoughtContent(this[Thoughts.content]),
+            createdAt = this[Thoughts.createdAt].toEpochSecond(),
         )
 
     /**
      * `thought`와 작성자(`user`) 컬럼을 포함한 조회 결과를 [ThoughtDetail]로 변환한다.
+     *
+     * @param userKeywordId 조회 조건으로 사용한 게시물 ID (`thought.user_keyword_id`는 게시물이 파기되면 `null`이 되므로 조회 조건 값을 사용)
      */
-    fun ResultRow.toThoughtDetail(): ThoughtDetail =
+    fun ResultRow.toThoughtDetail(userKeywordId: UserKeywordId): ThoughtDetail =
         ThoughtDetail(
             thought = Thought(
                 id = ThoughtId(this[Thoughts.id].value),
-                userKeywordId = UserKeywordId(this[Thoughts.userKeywordId].value),
+                userKeywordId = userKeywordId,
                 authorId = UserId(this[Thoughts.authorId].value),
                 content = ThoughtContent(this[Thoughts.content]),
                 createdAt = this[Thoughts.createdAt].toEpochSecond(),
@@ -65,6 +69,6 @@ internal object ThoughtMapper {
         ThoughtDeleteTarget(
             id = ThoughtId(this[Thoughts.id].value),
             authorId = UserId(this[Thoughts.authorId].value),
-            userKeywordOwnerId = UserId(this[UserKeywords.userId].value),
+            userKeywordOwnerId = this.getOrNull(UserKeywords.userId)?.let { UserId(it.value) },
         )
 }

@@ -384,8 +384,8 @@ class DeleteAccountUseCaseIntegrationTest {
     }
 
     @Test
-    fun `계정 삭제 시 사용자의 신고된 게시물에 달린 생각이 삭제된다`() = runTest {
-        // given: 신고된 게시물은 비활성화로 남으므로 CASCADE 없이 생각이 삭제되어야 한다.
+    fun `계정 삭제 시 사용자의 신고된 게시물에 다른 사용자가 남긴 생각은 유지된다`() = runTest {
+        // given: 생각은 생각 작성자의 글이므로 게시물 작성자가 탈퇴해도 보존한다.
         val user = insertUser("1", profileImageUrl = null)
         val author = insertUser("2", profileImageUrl = null)
         val userKeyword = insertUserKeyword(user.id.value)
@@ -397,7 +397,23 @@ class DeleteAccountUseCaseIntegrationTest {
 
         // then
         assertNotNull(findUserKeywordByIdForTest(userKeyword.id.value))
-        assertEquals(0L, countThoughtByIdForTest(thoughtId))
+        assertEquals(1L, countThoughtByIdForTest(thoughtId))
+    }
+
+    @Test
+    fun `계정 삭제 시 사용자의 신고되지 않은 게시물에 다른 사용자가 남긴 생각은 게시물 연결만 끊기고 유지된다`() = runTest {
+        // given: 신고되지 않은 게시물은 즉시 삭제되므로, 생각은 FK(SET NULL)로 게시물 연결만 끊긴다.
+        val user = insertUser("1", profileImageUrl = null)
+        val author = insertUser("2", profileImageUrl = null)
+        val userKeyword = insertUserKeyword(user.id.value)
+        val thoughtId = insertThought(userKeywordId = userKeyword.id.value, authorId = author.id.value)
+
+        // when
+        usecase(user.id.value)
+
+        // then
+        assertNull(findUserKeywordByIdForTest(userKeyword.id.value))
+        assertNull(findThoughtUserKeywordIdForTest(thoughtId))
     }
 
     @Test
@@ -544,9 +560,14 @@ class DeleteAccountUseCaseIntegrationTest {
     private suspend fun insertThought(userKeywordId: Long, authorId: Long): Long = TestDatabaseFactory.dbQuery {
         Thoughts.insertAndGetId {
             it[Thoughts.userKeywordId] = EntityID(userKeywordId, UserKeywords)
+            it[Thoughts.keywordId] = UserKeywordEntity[userKeywordId].keywordId
             it[Thoughts.authorId] = EntityID(authorId, Users)
             it[content] = "생각 내용"
         }.value
+    }
+
+    private suspend fun findThoughtUserKeywordIdForTest(thoughtId: Long): Long? = TestDatabaseFactory.dbQuery {
+        Thoughts.selectAll().where { Thoughts.id eq thoughtId }.single()[Thoughts.userKeywordId]?.value
     }
 
     private suspend fun countThoughtByIdForTest(thoughtId: Long): Long = TestDatabaseFactory.dbQuery {
