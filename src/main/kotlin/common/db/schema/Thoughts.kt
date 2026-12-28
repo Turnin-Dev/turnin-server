@@ -11,7 +11,11 @@ import org.jetbrains.exposed.sql.ReferenceOption
 object Thoughts : BaseLongIdTable("thought") {
     const val MAX_CONTENT_LENGTH = 150
 
-    val userKeywordId = reference("user_keyword_id", UserKeywords, onDelete = ReferenceOption.CASCADE)
+    /** 생각이 달린 게시물. 게시물이 파기되면 생각은 보존하고 연결만 끊는다. (`null`) */
+    val userKeywordId = optReference("user_keyword_id", UserKeywords, onDelete = ReferenceOption.SET_NULL)
+
+    /** 생각을 남긴 게시물의 키워드. 게시물이 없어도 키워드를 표시하기 위해 저장한다. */
+    val keywordId = reference("keyword_id", Keywords, onDelete = ReferenceOption.CASCADE)
     val authorId = reference("author_id", Users, onDelete = ReferenceOption.CASCADE)
     val content = varchar("content", MAX_CONTENT_LENGTH)
 
@@ -26,6 +30,7 @@ object Thoughts : BaseLongIdTable("thought") {
         index("idx_thought_user_keyword_id", false, userKeywordId, id)
 
         // authorId 단독 조건(계정 삭제)은 인덱스가 없어 seq scan 된다. 내가 남긴 생각 조회(RQ-36) 추가 시 작성자 인덱스를 함께 추가한다.
+        // keywordId는 조회 조건으로 쓰지 않으므로 인덱스를 두지 않는다.
     }
 }
 
@@ -34,6 +39,7 @@ class ThoughtEntity(id: EntityID<Long>) : BaseEntity(id, Thoughts) {
     companion object : BaseEntityClass<ThoughtEntity>(Thoughts)
 
     var userKeywordId by Thoughts.userKeywordId
+    var keywordId by Thoughts.keywordId
     var authorId by Thoughts.authorId
     var content by Thoughts.content
     var hiddenAt by Thoughts.hiddenAt

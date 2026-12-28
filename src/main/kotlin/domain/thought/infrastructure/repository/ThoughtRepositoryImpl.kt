@@ -19,20 +19,19 @@ import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.domain.thought.domain.model.ThoughtDetail
 import com.turnin.domain.thought.domain.repository.ThoughtRepository
-import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toDomain
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toMyThought
+import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThought
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThoughtDeleteTarget
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThoughtDetail
 import org.jetbrains.exposed.dao.id.EntityID
+import org.jetbrains.exposed.sql.JoinType
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNull
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.innerJoin
-import org.jetbrains.exposed.sql.or
 import org.jetbrains.exposed.sql.vendors.ForUpdateOption
 
 class ThoughtRepositoryImpl : ThoughtRepository {
@@ -61,13 +60,26 @@ class ThoughtRepositoryImpl : ThoughtRepository {
         authorId: UserId,
         content: ThoughtContent,
     ): Thought = suspendTransaction {
+        // 게시물이 삭제되어도 키워드를 표시할 수 있도록 게시물의 키워드를 함께 저장한다. (작성 전에 잠근 게시물 행을 PK로 조회)
+        val keywordId = UserKeywords
+            .select(UserKeywords.keywordId)
+            .where { UserKeywords.id eq userKeywordId.value }
+            .single()[UserKeywords.keywordId]
+
         val savedThoughtEntity = ThoughtEntity.new {
             this.userKeywordId = EntityID(userKeywordId.value, UserKeywords)
+            this.keywordId = keywordId
             this.authorId = EntityID(authorId.value, Users)
             this.content = content.value
         }
 
-        savedThoughtEntity.toDomain()
+        Thought(
+            id = ThoughtId(savedThoughtEntity.id.value),
+            userKeywordId = userKeywordId,
+            authorId = authorId,
+            content = content,
+            createdAt = savedThoughtEntity.createdAt.toEpochSecond(),
+        )
     }
 
     override suspend fun findVisibleDetails(
@@ -104,7 +116,7 @@ class ThoughtRepositoryImpl : ThoughtRepository {
             }.apply { cursor?.let { andWhere { Thoughts.id less it.value } } }
             .orderBy(Thoughts.id to SortOrder.DESC)
             .limit(size)
-            .map { it.toThoughtDetail() }
+            .map { it.toThoughtDetail(userKeywordId) }
     }
 
     override suspend fun findMine(
@@ -134,11 +146,14 @@ class ThoughtRepositoryImpl : ThoughtRepository {
     }
 
     override suspend fun findDeleteTarget(thoughtId: ThoughtId): ThoughtDeleteTarget? = suspendTransaction {
+        // 게시물이 삭제되었거나 숨김 처리되어도 생각 작성자는 삭제할 수 있도록, 볼 수 있는 게시물만 LEFT JOIN 한다.
         Thoughts
-            .innerJoin(
+            .join(
                 otherTable = UserKeywords,
-                onColumn = { Thoughts.userKeywordId },
-                otherColumn = { UserKeywords.id },
+                joinType = JoinType.LEFT,
+                onColumn = Thoughts.userKeywordId,
+                otherColumn = UserKeywords.id,
+                additionalConstraint = { UserKeywords.isActive eq true },
             ).select(Thoughts.id, Thoughts.authorId, UserKeywords.userId)
             .where { (Thoughts.id eq thoughtId.value) and Thoughts.hiddenAt.isNull() }
             .singleOrNull()
@@ -149,11 +164,19 @@ class ThoughtRepositoryImpl : ThoughtRepository {
         Thoughts.deleteWhere { (id eq thoughtId.value) and hiddenAt.isNull() } > 0
     }
 
-    override suspend fun findVisibleById(thoughtId: ThoughtId): Thought? = suspendTransaction {
-        ThoughtEntity
-            .find { (Thoughts.id eq thoughtId.value) and Thoughts.hiddenAt.isNull() }
-            .singleOrNull()
-            ?.toDomain()
+    override suspend fun findReportTarget(thoughtId: ThoughtId): Thought? = suspendTransaction {
+        Thoughts
+            .innerJoin(
+                otherTable = UserKeywords,
+                onColumn = { Thoughts.userKeywordId },
+                otherColumn = { UserKeywords.id },
+            ).select(Thoughts.id, UserKeywords.id, Thoughts.authorId, Thoughts.content, Thoughts.createdAt)
+            .where {
+                (Thoughts.id eq thoughtId.value) and
+                    Thoughts.hiddenAt.isNull() and
+                    (UserKeywords.isActive eq true)
+            }.singleOrNull()
+            ?.toThought()
     }
 
     override suspend fun hide(thoughtId: ThoughtId): Boolean = suspendTransaction {
@@ -162,18 +185,8 @@ class ThoughtRepositoryImpl : ThoughtRepository {
         } > 0
     }
 
-    override suspend fun deleteAllByUserId(userId: UserId): Unit = suspendTransaction {
+    override suspend fun deleteAllByAuthorId(authorId: UserId): Unit = suspendTransaction {
         // 작성자 조건(author_id)은 인덱스가 없어 seq scan 된다. (Thoughts 주석 참고)
-        val userKeywordIdsOfUser = UserKeywords
-            .select(UserKeywords.id)
-            .where { UserKeywords.userId eq userId.value }
-
-        Thoughts.deleteWhere {
-            (authorId eq userId.value) or (userKeywordId inSubQuery userKeywordIdsOfUser)
-        }
-    }
-
-    override suspend fun deleteAllByUserKeywordId(userKeywordId: UserKeywordId): Unit = suspendTransaction {
-        Thoughts.deleteWhere { Thoughts.userKeywordId eq userKeywordId.value }
+        Thoughts.deleteWhere { Thoughts.authorId eq authorId.value }
     }
 }

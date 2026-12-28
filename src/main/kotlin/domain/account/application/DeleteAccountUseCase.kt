@@ -74,9 +74,10 @@ class DeleteAccountUseCase(
             userKeywordDeletionSupportApi.softDeleteAll(userIDVO)
             userDeletionSupportApi.anonymizeProviderId(userIDVO, user.providerId)
             userDeletionSupportApi.deactivate(userIDVO)
-            // 사용자와 신고된 게시물은 행이 남아 CASCADE가 실행되지 않으므로, 생각을 명시적으로 삭제한다.
-            // 동시에 작성 중이던 생각까지 삭제하기 위해 반드시 게시물과 사용자를 비활성화한 뒤에 삭제한다.
-            thoughtDeletionSupportApi.deleteAllByUserId(userIDVO)
+            // 사용자 행이 남아 CASCADE가 실행되지 않으므로, 사용자가 남긴 생각을 명시적으로 삭제한다.
+            // 사용자의 게시물에 다른 사용자가 남긴 생각은 생각 작성자의 글이므로 보존한다. (게시물이 파기되면 연결만 끊긴다)
+            // 동시에 작성 중이던 생각까지 삭제하기 위해 반드시 사용자를 비활성화한 뒤에 삭제한다.
+            thoughtDeletionSupportApi.deleteAllByAuthorId(userIDVO)
 
             // 트랜잭션 외부에서 필요한 데이터 반환
             user.profileImageUrl
