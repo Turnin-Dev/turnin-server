@@ -6,6 +6,7 @@ import com.turnin.domain.thought.application.provider.ThoughtDeletionSupportApi
 import com.turnin.domain.thought.application.usecase.CreateThoughtUseCase
 import com.turnin.domain.thought.application.usecase.DeleteThoughtUseCase
 import com.turnin.domain.thought.application.usecase.GetThoughtsUseCase
+import com.turnin.domain.thought.application.usecase.GetWrittenThoughtsUseCase
 import com.turnin.domain.thought.application.usecase.ThoughtUseCases
 import com.turnin.domain.thought.domain.provider.NotificationProvider
 import com.turnin.domain.thought.domain.provider.UserKeywordProvider
@@ -32,5 +33,6 @@ val thoughtModule = module {
     single { CreateThoughtUseCase(get(), get(), get(), get(), get(IOApplicationScopeQualifier)) }
     single { GetThoughtsUseCase(get(), get()) }
     single { DeleteThoughtUseCase(get()) }
-    single { ThoughtUseCases(get(), get(), get()) }
+    single { GetWrittenThoughtsUseCase(get()) }
+    single { ThoughtUseCases(get(), get(), get(), get()) }
 }

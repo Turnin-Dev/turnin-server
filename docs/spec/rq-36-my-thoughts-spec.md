@@ -56,7 +56,7 @@
 
 - **API / DB:**
     - API:
-        - `GET /me/thought` - 내가 남긴 생각 목록 조회 (키워드 포함. 게시물 정보는 볼 수 있는 경우에만 포함)
+        - `GET /user/me/thought` - 내가 남긴 생각 목록 조회 (키워드 포함. 게시물 정보(`target`)는 볼 수 있는 경우에만 포함, 내 프로필 조회 `GET /user/me/profile`과 같은 경로 규칙)
         - `DELETE /thought/{thoughtId}` - 생각 삭제 (RQ-33의 삭제 API 재사용)
     - DB Table:
         - `thought` 기존 테이블 재사용 (작성자 기준 조회, `(author_id, id)` 인덱스 추가)

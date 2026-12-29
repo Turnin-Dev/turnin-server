@@ -105,6 +105,8 @@ object Api {
             fun byUserKeyword(pathParam: String): String = "${UserKeyword.ROUTE}/$pathParam$ROUTE"
 
             fun byId(pathParam: String): String = "$ROUTE/$pathParam"
+
+            fun mine(): String = "${User.ROUTE}/me$ROUTE"
         }
 
         object ContentReport {

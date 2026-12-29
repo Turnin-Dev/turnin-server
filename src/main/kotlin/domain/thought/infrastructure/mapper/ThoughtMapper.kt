@@ -1,8 +1,10 @@
 package com.turnin.domain.thought.infrastructure.mapper
 
+import com.turnin.common.db.schema.Keywords
 import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserKeywords
 import com.turnin.common.db.schema.Users
+import com.turnin.common.model.KeywordName
 import com.turnin.common.model.UserName
 import com.turnin.common.model.id.ThoughtId
 import com.turnin.common.model.id.UserId
@@ -13,6 +15,8 @@ import com.turnin.domain.thought.domain.model.ThoughtAuthor
 import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.domain.thought.domain.model.ThoughtDetail
+import com.turnin.domain.thought.domain.model.WrittenThought
+import com.turnin.domain.thought.domain.model.WrittenThoughtTarget
 import org.jetbrains.exposed.sql.ResultRow
 
 internal object ThoughtMapper {
@@ -59,6 +63,37 @@ internal object ThoughtMapper {
             content = if (isHidden) null else ThoughtContent(this[Thoughts.content]),
             isHidden = isHidden,
             createdAt = this[Thoughts.createdAt].toEpochSecond(),
+        )
+    }
+
+    /**
+     * `thought`, 키워드, 게시물(`user_keyword`)과 게시물 작성자(`user`)를 LEFT JOIN한 조회 결과를 [WrittenThought]로 변환한다.
+     *
+     * 게시물 또는 게시물 작성자가 JOIN 되지 않았으면(볼 수 없는 게시물) 게시물 정보는 `null`이다. 숨김 처리된 경우 본문은 제외한다.
+     */
+    fun ResultRow.toWrittenThought(): WrittenThought {
+        val isHidden = this[Thoughts.hiddenAt] != null
+        val userKeywordId = this.getOrNull(UserKeywords.id)
+        val ownerId = this.getOrNull(Users.id)
+        val target = if (userKeywordId != null && ownerId != null) {
+            WrittenThoughtTarget(
+                userKeywordId = UserKeywordId(userKeywordId.value),
+                owner = ThoughtAuthor(
+                    userId = UserId(ownerId.value),
+                    userName = UserName(this[Users.name]),
+                    profileImageUrl = this[Users.profileImageUrl],
+                ),
+            )
+        } else {
+            null
+        }
+        return WrittenThought(
+            id = ThoughtId(this[Thoughts.id].value),
+            keywordName = KeywordName(this[Keywords.keyword]),
+            content = if (isHidden) null else ThoughtContent(this[Thoughts.content]),
+            isHidden = isHidden,
+            createdAt = this[Thoughts.createdAt].toEpochSecond(),
+            target = target,
         )
     }
 
