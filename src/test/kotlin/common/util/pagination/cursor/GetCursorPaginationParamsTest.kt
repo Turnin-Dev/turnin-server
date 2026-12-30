@@ -130,6 +130,15 @@ class GetCursorPaginationParamsTest {
     }
 
     @Test
+    fun `String 커서 - 페이지 크기 1을 입력하면 그대로 반환한다`() {
+        // when
+        val result = parse("?size=1") { getStringCursorPaginationParams() }
+
+        // then
+        assertEquals(CursorPaginationParams<String>(cursor = null, size = 1), result.getOrThrow())
+    }
+
+    @Test
     fun `String 커서 - 페이지 크기가 0이면 BadRequestException이 발생한다`() {
         // when
         val result = parse("?size=0") { getStringCursorPaginationParams() }
