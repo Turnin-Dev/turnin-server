@@ -28,7 +28,13 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.just
 import io.mockk.mockk
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 
 class ThoughtRouteTest {
@@ -451,11 +457,20 @@ class ThoughtRouteTest {
                     "\"content\":\"내 생각\"",
                     "\"target\":{\"userKeywordId\":3",
                     "\"userName\":\"작성자\"",
-                    "\"thoughtId\":20",
-                    "\"isHidden\":true",
-                    "\"target\":null",
                     "\"nextCursor\":20",
                 )
+                custom { body, _ ->
+                    val hidden = Json
+                        .parseToJsonElement(body)
+                        .jsonObject["items"]!!
+                        .jsonArray
+                        .single { it.jsonObject["thoughtId"]!!.jsonPrimitive.content == "20" }
+                        .jsonObject
+                    assertEquals("바다", hidden["keywordName"]!!.jsonPrimitive.content)
+                    assertEquals(JsonNull, hidden["content"])
+                    assertEquals("true", hidden["isHidden"]!!.jsonPrimitive.content)
+                    assertEquals(JsonNull, hidden["target"])
+                }
             },
         )
     }
