@@ -4,11 +4,14 @@ import com.turnin.common.exception.common.CommonErrorCode
 import com.turnin.common.model.id.ThoughtIdValidationException
 import com.turnin.common.model.id.UserId
 import com.turnin.common.route.Api
+import com.turnin.common.util.pagination.cursor.CursorPage
 import com.turnin.domain.thought.application.dto.MyThoughtDto
 import com.turnin.domain.thought.application.dto.ThoughtAuthorDto
 import com.turnin.domain.thought.application.dto.ThoughtDetailDto
 import com.turnin.domain.thought.application.dto.ThoughtDto
 import com.turnin.domain.thought.application.dto.ThoughtListDto
+import com.turnin.domain.thought.application.dto.WrittenThoughtDto
+import com.turnin.domain.thought.application.dto.WrittenThoughtTargetDto
 import com.turnin.domain.thought.application.usecase.ThoughtUseCases
 import com.turnin.domain.thought.domain.model.ThoughtContentValidationException
 import com.turnin.domain.thought.exception.ThoughtErrorCode
@@ -25,7 +28,13 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.just
 import io.mockk.mockk
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 
 class ThoughtRouteTest {
@@ -428,6 +437,154 @@ class ThoughtRouteTest {
     }
 
     @Test
+    fun `내가 남긴 생각 목록 조회 - 성공 시 200과 생각 목록, 게시물 정보, 다음 커서를 반환한다`() = testApplication {
+        coEvery { usecase.getWrittenThoughts(UserId(2L), null, 10) } returns TestWrittenThoughtPage
+
+        testGetEndpoint(
+            endpoint = route.mine(),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "2",
+            expectedStatus = HttpStatusCode.OK,
+            responseValidator = {
+                containsAll(
+                    "\"thoughtId\":30",
+                    "\"keywordName\":\"용기\"",
+                    "\"content\":\"내 생각\"",
+                    "\"target\":{\"userKeywordId\":3",
+                    "\"userName\":\"작성자\"",
+                    "\"nextCursor\":20",
+                )
+                custom { body, _ ->
+                    val hidden = Json
+                        .parseToJsonElement(body)
+                        .jsonObject["items"]!!
+                        .jsonArray
+                        .single { it.jsonObject["thoughtId"]!!.jsonPrimitive.content == "20" }
+                        .jsonObject
+                    assertEquals("바다", hidden["keywordName"]!!.jsonPrimitive.content)
+                    assertEquals(JsonNull, hidden["content"])
+                    assertEquals("true", hidden["isHidden"]!!.jsonPrimitive.content)
+                    assertEquals(JsonNull, hidden["target"])
+                }
+            },
+        )
+    }
+
+    @Test
+    fun `내가 남긴 생각 목록 조회 - 토큰의 사용자 ID와 커서, 페이지 크기를 유스케이스에 전달한다`() = testApplication {
+        coEvery { usecase.getWrittenThoughts(UserId(2L), 20L, 5) } returns TestWrittenThoughtPage
+
+        testGetEndpoint(
+            endpoint = route.mine(),
+            queryParameters = mapOf("cursor" to "20", "size" to "5"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "2",
+            expectedStatus = HttpStatusCode.OK,
+            additionalAssertions = {
+                coVerify(exactly = 1) { usecase.getWrittenThoughts(UserId(2L), 20L, 5) }
+            },
+        )
+    }
+
+    @Test
+    fun `내가 남긴 생각 목록 조회 - 토큰 없이 요청 시 401 에러를 반환한다`() = testApplication {
+        testGetEndpoint(
+            endpoint = route.mine(),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = null,
+            expectedStatus = HttpStatusCode.Unauthorized,
+        )
+    }
+
+    @Test
+    fun `내가 남긴 생각 목록 조회 - 페이지 크기가 25를 넘으면 400 에러를 반환한다`() = testApplication {
+        testGetEndpoint(
+            endpoint = route.mine(),
+            queryParameters = mapOf("size" to "26"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "2",
+            expectedStatus = HttpStatusCode.BadRequest,
+        )
+    }
+
+    @Test
+    fun `내가 남긴 생각 목록 조회 - 페이지 크기가 25이면 200을 반환한다`() = testApplication {
+        coEvery { usecase.getWrittenThoughts(UserId(2L), null, 25) } returns TestWrittenThoughtPage
+
+        testGetEndpoint(
+            endpoint = route.mine(),
+            queryParameters = mapOf("size" to "25"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "2",
+            expectedStatus = HttpStatusCode.OK,
+        )
+    }
+
+    @Test
+    fun `내가 남긴 생각 목록 조회 - 커서 유효성 검사 실패 시 400 에러를 반환한다`() = testApplication {
+        coEvery {
+            usecase.getWrittenThoughts(UserId(2L), 0L, 10)
+        } throws ThoughtIdValidationException("invalid thought id")
+
+        testGetEndpoint(
+            endpoint = route.mine(),
+            queryParameters = mapOf("cursor" to "0", "size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "2",
+            expectedStatus = HttpStatusCode.BadRequest,
+            responseValidator = {
+                containsAll(CommonErrorCode.ValidationDefault.code, "invalid thought id")
+            },
+        )
+    }
+
+    @Test
+    fun `내가 남긴 생각 목록 조회 - 예상하지 못한 예외 발생 시 500과 에러 바디를 반환한다`() = testApplication {
+        coEvery { usecase.getWrittenThoughts(UserId(2L), null, 10) } throws RuntimeException("unexpected error")
+
+        testGetEndpoint(
+            endpoint = route.mine(),
+            queryParameters = mapOf("size" to "10"),
+            testPlugin = {
+                testPlugin(
+                    authRouting = { thoughtRoutes(route, usecase) },
+                )
+            },
+            tokenSubject = "2",
+            expectedStatus = HttpStatusCode.InternalServerError,
+            responseValidator = {
+                contains("UEC001")
+            },
+        )
+    }
+
+    @Test
     fun `생각 삭제 - 성공 시 204를 반환한다`() = testApplication {
         coEvery { usecase.delete(UserId(1L), any()) } just Runs
 
@@ -584,6 +741,30 @@ class ThoughtRouteTest {
             ),
             nextCursor = 20L,
             myThought = MyThoughtDto(thoughtId = 5L, content = null, isHidden = true, createdAt = 900L),
+        )
+        private val TestWrittenThoughtPage = CursorPage(
+            items = listOf(
+                WrittenThoughtDto(
+                    thoughtId = 30L,
+                    keywordName = "용기",
+                    content = "내 생각",
+                    isHidden = false,
+                    createdAt = 1000L,
+                    target = WrittenThoughtTargetDto(
+                        userKeywordId = 3L,
+                        owner = ThoughtAuthorDto(userId = 1L, userName = "작성자", profileImageUrl = null),
+                    ),
+                ),
+                WrittenThoughtDto(
+                    thoughtId = 20L,
+                    keywordName = "바다",
+                    content = null,
+                    isHidden = true,
+                    createdAt = 900L,
+                    target = null,
+                ),
+            ),
+            nextCursor = 20L,
         )
         private val TestCreateThoughtRequest = CreateThoughtRequest(content = "생각 내용")
         private val TestThoughtDto = ThoughtDto(

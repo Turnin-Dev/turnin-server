@@ -2,6 +2,7 @@ package com.turnin.domain.thought.infrastructure.repository
 
 import com.turnin.common.db.DatabaseUtils.isNotBlockedRelationship
 import com.turnin.common.db.extension.filterActiveUser
+import com.turnin.common.db.schema.Keywords
 import com.turnin.common.db.schema.ThoughtEntity
 import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserKeywords
@@ -18,11 +19,13 @@ import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.domain.thought.domain.model.ThoughtDetail
+import com.turnin.domain.thought.domain.model.WrittenThought
 import com.turnin.domain.thought.domain.repository.ThoughtRepository
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toMyThought
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThought
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThoughtDeleteTarget
 import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toThoughtDetail
+import com.turnin.domain.thought.infrastructure.mapper.ThoughtMapper.toWrittenThought
 import org.jetbrains.exposed.dao.id.EntityID
 import org.jetbrains.exposed.sql.JoinType
 import org.jetbrains.exposed.sql.SortOrder
@@ -119,6 +122,50 @@ class ThoughtRepositoryImpl : ThoughtRepository {
             .map { it.toThoughtDetail(userKeywordId) }
     }
 
+    override suspend fun findWritten(
+        authorId: UserId,
+        cursor: ThoughtId?,
+        size: Int,
+    ): List<WrittenThought> = suspendTransaction {
+        // idx_thought_author_id (author_id, id)로 최신순으로 size개만 읽고, 각 행에 키워드와 게시물을 PK로 붙인다.
+        // 볼 수 없는 게시물(삭제, 숨김, 작성자 비활성화, 차단 관계)은 JOIN 조건에서 제외해 게시물 정보가 null이 된다.
+        Thoughts
+            .innerJoin(
+                otherTable = Keywords,
+                onColumn = { Thoughts.keywordId },
+                otherColumn = { Keywords.id },
+            ).join(
+                otherTable = UserKeywords,
+                joinType = JoinType.LEFT,
+                onColumn = Thoughts.userKeywordId,
+                otherColumn = UserKeywords.id,
+                additionalConstraint = {
+                    (UserKeywords.isActive eq true) and
+                        isNotBlockedRelationship(myUserId = authorId.value, UserKeywords.userId)
+                },
+            ).join(
+                otherTable = Users,
+                joinType = JoinType.LEFT,
+                onColumn = UserKeywords.userId,
+                otherColumn = Users.id,
+                additionalConstraint = { Users.isActive eq true },
+            ).select(
+                Thoughts.id,
+                Thoughts.content,
+                Thoughts.hiddenAt,
+                Thoughts.createdAt,
+                Keywords.keyword,
+                UserKeywords.id,
+                Users.id,
+                Users.name,
+                Users.profileImageUrl,
+            ).where { Thoughts.authorId eq authorId.value }
+            .apply { cursor?.let { andWhere { Thoughts.id less it.value } } }
+            .orderBy(Thoughts.id to SortOrder.DESC)
+            .limit(size)
+            .map { it.toWrittenThought() }
+    }
+
     override suspend fun findMine(
         userKeywordId: UserKeywordId,
         authorId: UserId,
@@ -186,7 +233,7 @@ class ThoughtRepositoryImpl : ThoughtRepository {
     }
 
     override suspend fun deleteAllByAuthorId(authorId: UserId): Unit = suspendTransaction {
-        // 작성자 조건(author_id)은 인덱스가 없어 seq scan 된다. (Thoughts 주석 참고)
+        // idx_thought_author_id (author_id, id)로 조회한다.
         Thoughts.deleteWhere { Thoughts.authorId eq authorId.value }
     }
 }

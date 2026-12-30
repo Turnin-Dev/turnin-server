@@ -709,6 +709,195 @@ class ThoughtRepositoryImplTest {
         assertEquals(hiddenAt, findHiddenAt(thought.id))
     }
 
+    @Test
+    fun `내가 남긴 생각 조회 시 최신순으로 키워드와 게시물 정보를 함께 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1", name = "작성자", profileImageUrl = "https://image.com/a.jpg")
+        val authorId = insertUserAndReturnId("2")
+        val firstUserKeywordId = insertUserKeywordAndReturnId(ownerId, "용기")
+        val secondUserKeywordId = insertUserKeywordAndReturnId(ownerId, "바다")
+        val older = repository.create(firstUserKeywordId, authorId, ThoughtContent("먼저 쓴 생각"))
+        val newer = repository.create(secondUserKeywordId, authorId, ThoughtContent("나중에 쓴 생각"))
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        assertEquals(listOf(newer.id, older.id), result.map { it.id })
+        val olderThought = result.last()
+        assertEquals("용기", olderThought.keywordName.value)
+        assertEquals("먼저 쓴 생각", olderThought.content?.value)
+        assertFalse(olderThought.isHidden)
+        val target = assertNotNull(olderThought.target)
+        assertEquals(firstUserKeywordId, target.userKeywordId)
+        assertEquals(ownerId, target.owner.userId)
+        assertEquals("작성자", target.owner.userName.value)
+        assertEquals("https://image.com/a.jpg", target.owner.profileImageUrl)
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 다른 사용자가 남긴 생각은 제외한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val otherAuthorId = insertUserAndReturnId("3")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("내 생각"))
+        repository.create(userKeywordId, otherAuthorId, ThoughtContent("다른 사람 생각"))
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        assertEquals(listOf(thought.id), result.map { it.id })
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 숨김 처리된 생각은 본문 없이 숨김으로 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        hideThought(userKeywordId, authorId)
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        val hiddenThought = result.single()
+        assertEquals(thought.id, hiddenThought.id)
+        assertNull(hiddenThought.content)
+        assertTrue(hiddenThought.isHidden)
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 게시물이 비활성화되었으면 게시물 정보 없이 키워드와 함께 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "용기")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        deactivateUserKeyword(userKeywordId)
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        val writtenThought = result.single()
+        assertEquals(thought.id, writtenThought.id)
+        assertEquals("용기", writtenThought.keywordName.value)
+        assertEquals("생각", writtenThought.content?.value)
+        assertNull(writtenThought.target)
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 게시물이 파기되었으면 게시물 정보 없이 키워드와 함께 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "용기")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        TestDatabaseFactory.dbQuery { UserKeywords.deleteWhere { id eq userKeywordId.value } }
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        val writtenThought = result.single()
+        assertEquals(thought.id, writtenThought.id)
+        assertEquals("용기", writtenThought.keywordName.value)
+        assertNull(writtenThought.target)
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 게시물 작성자가 비활성화되었으면 게시물 정보 없이 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        deactivateUser(ownerId)
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        val writtenThought = result.single()
+        assertEquals(thought.id, writtenThought.id)
+        assertNull(writtenThought.target)
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 내가 게시물 작성자를 차단했으면 게시물 정보 없이 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        insertBlock(blockerId = authorId, blockedId = ownerId)
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        val writtenThought = result.single()
+        assertEquals(thought.id, writtenThought.id)
+        assertNull(writtenThought.target)
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 게시물 작성자가 나를 차단했으면 게시물 정보 없이 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val userKeywordId = insertUserKeywordAndReturnId(ownerId, "keyword")
+        val thought = repository.create(userKeywordId, authorId, ThoughtContent("생각"))
+        insertBlock(blockerId = ownerId, blockedId = authorId)
+
+        // when
+        val result = repository.findWritten(authorId, null, 10)
+
+        // then
+        val writtenThought = result.single()
+        assertEquals(thought.id, writtenThought.id)
+        assertNull(writtenThought.target)
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 커서를 지정하면 커서보다 먼저 작성된 생각만 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val firstUserKeywordId = insertUserKeywordAndReturnId(ownerId, "first")
+        val secondUserKeywordId = insertUserKeywordAndReturnId(ownerId, "second")
+        val first = repository.create(firstUserKeywordId, authorId, ThoughtContent("첫 번째"))
+        val second = repository.create(secondUserKeywordId, authorId, ThoughtContent("두 번째"))
+
+        // when
+        val result = repository.findWritten(authorId, second.id, 10)
+
+        // then
+        assertEquals(listOf(first.id), result.map { it.id })
+    }
+
+    @Test
+    fun `내가 남긴 생각 조회 시 조회 개수를 지정하면 최신 생각부터 그 개수만큼만 반환한다`() = runTest {
+        // given
+        val ownerId = insertUserAndReturnId("1")
+        val authorId = insertUserAndReturnId("2")
+        val firstUserKeywordId = insertUserKeywordAndReturnId(ownerId, "first")
+        val secondUserKeywordId = insertUserKeywordAndReturnId(ownerId, "second")
+        repository.create(firstUserKeywordId, authorId, ThoughtContent("첫 번째"))
+        val second = repository.create(secondUserKeywordId, authorId, ThoughtContent("두 번째"))
+
+        // when
+        val result = repository.findWritten(authorId, null, 1)
+
+        // then
+        assertEquals(listOf(second.id), result.map { it.id })
+    }
+
     private suspend fun deactivateUser(userId: UserId) = TestDatabaseFactory.dbQuery {
         Users.update({ Users.id eq userId.value }) { it[isActive] = false }
     }

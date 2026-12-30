@@ -7,4 +7,6 @@ data class ThoughtUseCases(
     val getThoughts: GetThoughtsUseCase,
     /** @see DeleteThoughtUseCase */
     val delete: DeleteThoughtUseCase,
+    /** @see GetWrittenThoughtsUseCase */
+    val getWrittenThoughts: GetWrittenThoughtsUseCase,
 )

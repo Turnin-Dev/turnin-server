@@ -9,6 +9,7 @@ import com.turnin.domain.thought.domain.model.Thought
 import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.domain.model.ThoughtDeleteTarget
 import com.turnin.domain.thought.domain.model.ThoughtDetail
+import com.turnin.domain.thought.domain.model.WrittenThought
 
 interface ThoughtRepository {
     /**
@@ -66,6 +67,24 @@ interface ThoughtRepository {
         size: Int,
         excludeBlockedAuthors: Boolean,
     ): List<ThoughtDetail>
+
+    /**
+     * 작성자가 남긴 생각 목록을 최신순으로 조회한다. (내가 남긴 생각 목록)
+     *
+     * 숨김 처리된 생각과 볼 수 없는 게시물에 남긴 생각도 포함한다.
+     * 게시물이 삭제되었거나 볼 수 없으면(숨김, 게시물 작성자 비활성화, 차단 관계) 게시물 정보([WrittenThought.target])는 `null`이다.
+     *
+     * @param authorId 생각 작성자 ID
+     * @param cursor 이 ID보다 작은(이전에 작성된) 생각부터 조회한다. `null`이면 처음부터 조회한다.
+     * @param size 조회할 개수
+     *
+     * @return [WrittenThought] 목록
+     */
+    suspend fun findWritten(
+        authorId: UserId,
+        cursor: ThoughtId?,
+        size: Int,
+    ): List<WrittenThought>
 
     /**
      * 사용자가 게시물에 남긴 생각을 조회한다. (숨김 처리된 생각 포함)
