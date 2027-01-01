@@ -14,13 +14,11 @@ import com.turnin.domain.userKeyword.application.usecase.UserKeywordUseCases
 import com.turnin.domain.userKeyword.domain.provider.FriendProvider
 import com.turnin.domain.userKeyword.domain.provider.KeywordProvider
 import com.turnin.domain.userKeyword.domain.provider.NotificationProvider
-import com.turnin.domain.userKeyword.domain.provider.PingPongProvider
 import com.turnin.domain.userKeyword.domain.provider.ReportProvider
 import com.turnin.domain.userKeyword.domain.repository.UserKeywordRepository
 import com.turnin.domain.userKeyword.infrastructure.provider.FriendProviderImpl
 import com.turnin.domain.userKeyword.infrastructure.provider.KeywordProviderImpl
 import com.turnin.domain.userKeyword.infrastructure.provider.NotificationProviderImpl
-import com.turnin.domain.userKeyword.infrastructure.provider.PingPongProviderImpl
 import com.turnin.domain.userKeyword.infrastructure.provider.ReportProviderImpl
 import com.turnin.domain.userKeyword.infrastructure.repository.impl.UserKeywordRepositoryImpl
 import org.koin.dsl.module
@@ -36,7 +34,6 @@ val userKeywordModule = module {
     single { UserKeywordProviderApi(get()) }
     single<FriendProvider> { FriendProviderImpl(get()) }
     single<NotificationProvider> { NotificationProviderImpl(get()) }
-    single<PingPongProvider> { PingPongProviderImpl(get()) }
 
     // UseCases
     single {
@@ -51,7 +48,7 @@ val userKeywordModule = module {
     single { GetUserKeywordsUseCase(get(), get()) }
     single { UpdateUserKeywordUseCase(get()) }
     single { UpdateThoughtEnabledUseCase(get()) }
-    single { DeleteUserKeywordUseCase(get(), get(), get()) }
+    single { DeleteUserKeywordUseCase(get(), get()) }
     single { GetDetailUseCase(get()) }
     single { GetDetailsUseCase(get()) }
     single {

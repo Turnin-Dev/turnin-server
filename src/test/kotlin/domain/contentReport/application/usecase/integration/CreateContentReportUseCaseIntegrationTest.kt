@@ -2,14 +2,13 @@ package com.turnin.domain.contentReport.application.usecase.integration
 
 import com.turnin.common.db.schema.ContentReports
 import com.turnin.common.db.schema.KeywordEntity
-import com.turnin.common.db.schema.PingPongs
 import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserEntity
 import com.turnin.common.db.schema.UserKeywordEntity
 import com.turnin.common.model.ContentReportType
 import com.turnin.common.model.Role
 import com.turnin.common.model.SocialLoginProvider
-import com.turnin.common.model.id.PingPongId
+import com.turnin.common.model.id.ThoughtId
 import com.turnin.common.model.id.UserId
 import com.turnin.common.model.id.UserKeywordId
 import com.turnin.domain.contentReport.application.dto.ContentReportDto
@@ -19,9 +18,6 @@ import com.turnin.domain.contentReport.infrastructure.provider.ReportableContent
 import com.turnin.domain.contentReport.infrastructure.repository.ContentReportRepositoryImpl
 import com.turnin.domain.discover.util.TestVectorFixture
 import com.turnin.domain.discover.util.TestVectorFixture.toPgVectorString
-import com.turnin.domain.pingPong.application.provider.PingPongContentReportApi
-import com.turnin.domain.pingPong.domain.model.PingPongQuestionContent
-import com.turnin.domain.pingPong.infrastructure.repository.PingPongRepositoryImpl
 import com.turnin.domain.thought.application.provider.ThoughtContentReportApi
 import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.infrastructure.repository.ThoughtRepositoryImpl
@@ -46,30 +42,24 @@ class CreateContentReportUseCaseIntegrationTest {
     val dbRule = PostgresRule()
 
     private val contentReportRepository = ContentReportRepositoryImpl()
-    private val pingPongRepository = PingPongRepositoryImpl()
     private val thoughtRepository = ThoughtRepositoryImpl()
     private val usecase = CreateContentReportUseCase(
         contentReportRepository,
         ReportableContentProviderImpl(
-            PingPongContentReportApi(pingPongRepository),
             ThoughtContentReportApi(thoughtRepository),
         ),
     )
 
     @Test
-    fun `신고가 4건 쌓인 질문에 두 사용자가 동시에 신고하면 하나는 성공해 질문이 숨김 처리되고 다른 하나는 콘텐츠 없음 예외가 발생한다`() =
+    fun `신고가 4건 쌓인 생각에 두 사용자가 동시에 신고하면 하나는 성공해 생각이 숨김 처리되고 다른 하나는 콘텐츠 없음 예외가 발생한다`() =
         runTest {
             // given
             val ownerId = insertUserAndReturnId("owner")
-            val questionerId = insertUserAndReturnId("questioner")
+            val authorId = insertUserAndReturnId("author")
             val userKeywordId = insertUserKeywordAndReturnId(ownerId)
-            val pingPong = pingPongRepository.createPingPong(
-                userKeywordId,
-                questionerId,
-                PingPongQuestionContent("질문 내용"),
-            )
+            val thought = thoughtRepository.create(userKeywordId, authorId, ThoughtContent("생각 내용"))
             repeat(4) { index ->
-                usecase(insertUserAndReturnId("reporter$index"), questionReportDto(pingPong.id))
+                usecase(insertUserAndReturnId("reporter$index"), thoughtReportDto(thought.id))
             }
             val firstReporterId = insertUserAndReturnId("concurrent1")
             val secondReporterId = insertUserAndReturnId("concurrent2")
@@ -77,9 +67,9 @@ class CreateContentReportUseCaseIntegrationTest {
             // when
             // 테스트 트랜잭션이 잠금을 쥔 동안 두 신고를 시작해, 두 요청이 같은 시점에 경합하도록 만든다.
             val (firstResult, secondResult) = newSuspendedTransaction {
-                contentReportRepository.lockContent(ContentReportType.PING_PONG_QUESTION, pingPong.id.value)
-                val first = reportInOtherThread(firstReporterId, questionReportDto(pingPong.id))
-                val second = reportInOtherThread(secondReporterId, questionReportDto(pingPong.id))
+                contentReportRepository.lockContent(ContentReportType.THOUGHT, thought.id.value)
+                val first = reportInOtherThread(firstReporterId, thoughtReportDto(thought.id))
+                val second = reportInOtherThread(secondReporterId, thoughtReportDto(thought.id))
                 Thread.sleep(500)
                 first to second
             }.let { (first, second) -> first.get() to second.get() }
@@ -91,38 +81,34 @@ class CreateContentReportUseCaseIntegrationTest {
         }
 
     @Test
-    fun `두 사용자가 동시에 5번째 신고를 하면 신고는 5건만 저장되고 질문은 숨김 처리된다`() = runTest {
+    fun `두 사용자가 동시에 5번째 신고를 하면 신고는 5건만 저장되고 생각은 숨김 처리된다`() = runTest {
         // given
         val ownerId = insertUserAndReturnId("owner")
-        val questionerId = insertUserAndReturnId("questioner")
+        val authorId = insertUserAndReturnId("author")
         val userKeywordId = insertUserKeywordAndReturnId(ownerId)
-        val pingPong = pingPongRepository.createPingPong(
-            userKeywordId,
-            questionerId,
-            PingPongQuestionContent("질문 내용"),
-        )
+        val thought = thoughtRepository.create(userKeywordId, authorId, ThoughtContent("생각 내용"))
         repeat(4) { index ->
-            usecase(insertUserAndReturnId("reporter$index"), questionReportDto(pingPong.id))
+            usecase(insertUserAndReturnId("reporter$index"), thoughtReportDto(thought.id))
         }
         val firstReporterId = insertUserAndReturnId("concurrent1")
         val secondReporterId = insertUserAndReturnId("concurrent2")
 
         // when
         newSuspendedTransaction {
-            contentReportRepository.lockContent(ContentReportType.PING_PONG_QUESTION, pingPong.id.value)
-            val first = reportInOtherThread(firstReporterId, questionReportDto(pingPong.id))
-            val second = reportInOtherThread(secondReporterId, questionReportDto(pingPong.id))
+            contentReportRepository.lockContent(ContentReportType.THOUGHT, thought.id.value)
+            val first = reportInOtherThread(firstReporterId, thoughtReportDto(thought.id))
+            val second = reportInOtherThread(secondReporterId, thoughtReportDto(thought.id))
             Thread.sleep(500)
             first to second
         }.let { (first, second) -> first.get() to second.get() }
 
         // then
-        val (reportCount, questionHiddenAt) = dbRule.dbQuery {
+        val (reportCount, thoughtHiddenAt) = dbRule.dbQuery {
             ContentReports.selectAll().count() to
-                PingPongs.selectAll().where { PingPongs.id eq pingPong.id.value }.single()[PingPongs.questionHiddenAt]
+                Thoughts.selectAll().where { Thoughts.id eq thought.id.value }.single()[Thoughts.hiddenAt]
         }
         assertEquals(5L, reportCount)
-        assertNotNull(questionHiddenAt)
+        assertNotNull(thoughtHiddenAt)
     }
 
     @Test
@@ -153,9 +139,9 @@ class CreateContentReportUseCaseIntegrationTest {
         assertNotNull(thoughtHiddenAt)
     }
 
-    private fun questionReportDto(pingPongId: PingPongId) = ContentReportDto(
-        contentType = ContentReportType.PING_PONG_QUESTION,
-        contentId = pingPongId.value,
+    private fun thoughtReportDto(thoughtId: ThoughtId) = ContentReportDto(
+        contentType = ContentReportType.THOUGHT,
+        contentId = thoughtId.value,
         // 기존 initData에서 생성된 신고 사유
         reasonId = 1L,
     )

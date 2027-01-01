@@ -6,6 +6,7 @@
 - 2026.12.17 | 생각 받기 설정 추가
 - 2026.12.21 | 수정 요청에서 키워드 제거
 - 2026.12.27 | 삭제 시 다양한 생각 보존 추가
+- 2026.12.30 | 핑퐁 제거 (PK-194)
 
 # 개요 및 요구사항
 
@@ -18,7 +19,6 @@
 
 - 사용자는 키워드를 생성, 조회, 수정, 삭제할 수 있어야 함.
 - 키워드 길이와 사용자당 키워드 개수에 제한이 있어야 함.
-- 게시물을 삭제하면 게시물에 달린 핑퐁은 신고 여부와 관계없이 함께 삭제되어야 함.
 - 신고된 게시물은 신고 데이터와의 연계를 위해 삭제 후에도 일정 기간 격리 보관 후 파기해야 함.
 
 ### 1차 범위 제약
@@ -46,7 +46,6 @@
     - 생각 받기 여부는 별도 API로 변경하며, 수정 일자는 갱신하지 않음. (탐색의 최근 활동 순 정렬에 영향을 주지 않기 위함)
 - **[삭제]**
     - 사용자는 본인 키워드를 삭제할 수 있음.
-    - 게시물에 달린 핑퐁 (질문/답변)은 신고 여부와 관계없이 함께 삭제됨.
     - 게시물에 달린 다양한 생각은 삭제하지 않고 보존하며, 생각 작성자의 '내가 남긴 생각'에서만 표시됨. ([thoughts-spec.md](rq-33-thoughts-spec.md))
     - 신고 내역이 없는 게시물은 즉시 삭제됨.
     - 신고 내역이 있는 게시물은 비활성화되어 사용자에게 노출되지 않고, 삭제 시각을 기록해 1년간 격리 보관 후 신고 내역과 함께 파기됨.
@@ -70,13 +69,11 @@
             - `idx_user_keyword_deleted_at`: 파기 배치 조회용 부분 인덱스 (`deleted_at IS NOT NULL`)
             - `uq_user_id_keyword_id`: 사용자별 키워드 중복 등록 방지
     - 삭제 처리 (`DeleteUserKeywordUseCase`, 하나의 트랜잭션):
-        - 신고 내역 없음: 게시물 삭제, 핑퐁은 FK `ON DELETE CASCADE`로 함께 삭제, 생각은 FK `ON DELETE SET NULL`로 게시물 연결만 끊김.
-        - 신고 내역 있음: `report.reported_user_keyword_id`가 `ON DELETE RESTRICT`이므로 삭제할 수 없어, 비활성화 + `deleted_at` 기록 (`softDelete`) 후 핑퐁을 명시적으로 삭제.
-        - 핑퐁 삭제는 유스케이스에서만 수행하고, 리포지토리의 비활성화 메서드에 두지 않음. (관리자 숨김 시 핑퐁 유지)
+        - 신고 내역 없음: 게시물 삭제, 생각은 FK `ON DELETE SET NULL`로 게시물 연결만 끊김.
+        - 신고 내역 있음: `report.reported_user_keyword_id`가 `ON DELETE RESTRICT`이므로 삭제할 수 없어, 비활성화 + `deleted_at` 기록 (`softDelete`).
     - 파기 배치 (`HardDeleteExpiredUserKeywordsBatch` → `HardDeleteExpiredUserKeywordsUseCase`):
         - `deleted_at`이 1년 지난 게시물의 신고 행을 먼저 삭제한 뒤 게시물을 삭제.
         - 계정 삭제 배치와 같은 작업 안에서 계정 삭제 배치보다 먼저 실행해 동시 실행을 방지.
 - **참고 문서:**
     - 계정 삭제: [account-deletion.md](rq-3-account-deletion.md)
-    - 핑퐁: [ping-pong-spec.md](rq-27-ping-pong-spec.md)
     - 관리자 기능: [admin-features.md](rq-32-admin-features.md)

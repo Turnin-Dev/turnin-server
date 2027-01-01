@@ -40,9 +40,9 @@ data class NotificationResponse(
                 NotificationResponse(
                     id = 2L,
                     userId = 1L,
-                    notiType = "PING_PONG_ANSWER",
-                    title = "새 답변",
-                    message = "홍길동 님이 질문에 답변했어요.",
+                    notiType = "THOUGHT",
+                    title = "내 키워드에 새로운 생각이 더해졌어요",
+                    message = "홍길동님이 [바다]에 생각을 남겼어요",
                     imageUrl = null,
                     isRead = false,
                     isBroadcast = false,

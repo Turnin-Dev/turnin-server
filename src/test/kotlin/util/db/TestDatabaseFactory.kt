@@ -9,8 +9,6 @@ import com.turnin.common.db.schema.ContentReports
 import com.turnin.common.db.schema.Friends
 import com.turnin.common.db.schema.Keywords
 import com.turnin.common.db.schema.Notifications
-import com.turnin.common.db.schema.PingPongAnswers
-import com.turnin.common.db.schema.PingPongs
 import com.turnin.common.db.schema.RefreshTokens
 import com.turnin.common.db.schema.ReportReasons
 import com.turnin.common.db.schema.Reports
@@ -77,8 +75,6 @@ object TestDatabaseFactory {
                 Notifications,
                 Announcements,
                 AnnouncementReads,
-                PingPongs,
-                PingPongAnswers,
                 Thoughts,
                 ContentReports,
             )
@@ -103,8 +99,6 @@ object TestDatabaseFactory {
                 Notifications,
                 Announcements,
                 AnnouncementReads,
-                PingPongs,
-                PingPongAnswers,
                 Thoughts,
                 ContentReports,
             )
@@ -123,8 +117,6 @@ object TestDatabaseFactory {
                 Notifications,
                 Announcements,
                 AnnouncementReads,
-                PingPongs,
-                PingPongAnswers,
                 Thoughts,
                 ContentReports,
             )

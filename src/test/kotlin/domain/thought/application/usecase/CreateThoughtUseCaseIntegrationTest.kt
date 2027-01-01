@@ -26,8 +26,6 @@ import com.turnin.domain.friend.infrastructure.repository.FriendRepositoryImpl
 import com.turnin.domain.notification.application.provider.NotificationDeletionSupportApi
 import com.turnin.domain.notification.infrastructure.repository.FcmTokenRepositoryImpl
 import com.turnin.domain.notification.infrastructure.repository.NotificationRepositoryImpl
-import com.turnin.domain.pingPong.application.provider.PingPongDeletionSupportApi
-import com.turnin.domain.pingPong.infrastructure.repository.PingPongRepositoryImpl
 import com.turnin.domain.thought.application.provider.ThoughtDeletionSupportApi
 import com.turnin.domain.thought.domain.model.ThoughtContent
 import com.turnin.domain.thought.exception.ThoughtException
@@ -86,7 +84,6 @@ class CreateThoughtUseCaseIntegrationTest {
             NotificationRepositoryImpl(),
             FcmTokenRepositoryImpl(),
         ),
-        pingPongDeletionSupportApi = PingPongDeletionSupportApi(PingPongRepositoryImpl()),
         thoughtDeletionSupportApi = ThoughtDeletionSupportApi(thoughtRepository),
         announcementDeletionSupportApi = AnnouncementDeletionSupportApi(AnnouncementRepositoryImpl()),
     )

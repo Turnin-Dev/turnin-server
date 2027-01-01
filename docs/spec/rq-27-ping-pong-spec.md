@@ -1,3 +1,5 @@
+> **제거된 기능:** 핑퐁은 다양한 생각으로 대체되어 PK-194에서 제거되었다. ([rq-33-thoughts-spec.md](rq-33-thoughts-spec.md)) 코드는 `archive/ping-pong` 브랜치에 보관한다.
+
 # 개정 이력
 
 - 2026.09.19 | 최초 작성

@@ -21,7 +21,7 @@ data class CreateContentReportRequest(
 ) {
     companion object {
         val sample = CreateContentReportRequest(
-            contentType = ContentReportType.PING_PONG_QUESTION,
+            contentType = ContentReportType.THOUGHT,
             contentId = 1L,
             reasonId = 5L,
             customReason = "custom reason",

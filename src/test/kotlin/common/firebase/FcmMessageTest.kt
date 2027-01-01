@@ -11,7 +11,7 @@ class FcmMessageTest {
         val message = FcmMessage(
             title = "새 답변",
             body = "홍길동 님이 질문에 답변했어요.",
-            notiType = NotificationType.PING_PONG_ANSWER,
+            notiType = NotificationType.THOUGHT,
             data = mapOf("ref_owner_id" to "34"),
         )
 
@@ -22,7 +22,7 @@ class FcmMessageTest {
         val expected = mapOf(
             "title" to "새 답변",
             "body" to "홍길동 님이 질문에 답변했어요.",
-            "noti_type" to "PING_PONG_ANSWER",
+            "noti_type" to "THOUGHT",
             "ref_owner_id" to "34",
         )
         assertEquals(expected, result)
@@ -34,7 +34,7 @@ class FcmMessageTest {
         val message = FcmMessage(
             title = "새 답변",
             body = "홍길동 님이 질문에 답변했어요.",
-            notiType = NotificationType.PING_PONG_ANSWER,
+            notiType = NotificationType.THOUGHT,
             data = mapOf(
                 "title" to "덮어쓴 제목",
                 "body" to "덮어쓴 본문",
@@ -49,7 +49,7 @@ class FcmMessageTest {
         val expected = mapOf(
             "title" to "새 답변",
             "body" to "홍길동 님이 질문에 답변했어요.",
-            "noti_type" to "PING_PONG_ANSWER",
+            "noti_type" to "THOUGHT",
         )
         assertEquals(expected, result)
     }
