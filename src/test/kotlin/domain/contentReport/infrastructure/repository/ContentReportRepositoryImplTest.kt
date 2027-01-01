@@ -41,9 +41,9 @@ class ContentReportRepositoryImplTest {
         val detail = contentReportDetail(
             reporterId = reporterId,
             reportedUserId = reportedUserId,
-            contentType = ContentReportType.PING_PONG_ANSWER,
+            contentType = ContentReportType.THOUGHT,
             contentId = 20L,
-            contentSnapshot = "답변 내용",
+            contentSnapshot = "생각 내용",
             customReason = "기타 사유",
         )
 
@@ -56,9 +56,9 @@ class ContentReportRepositoryImplTest {
         }
         assertEquals(reporterId.value, savedRow[ContentReports.reporterId].value)
         assertEquals(reportedUserId.value, savedRow[ContentReports.reportedUserId].value)
-        assertEquals(ContentReportType.PING_PONG_ANSWER, savedRow[ContentReports.contentType])
+        assertEquals(ContentReportType.THOUGHT, savedRow[ContentReports.contentType])
         assertEquals(20L, savedRow[ContentReports.contentId])
-        assertEquals("답변 내용", savedRow[ContentReports.contentSnapshot])
+        assertEquals("생각 내용", savedRow[ContentReports.contentSnapshot])
         assertEquals(1L, savedRow[ContentReports.reasonId].value)
         assertEquals("기타 사유", savedRow[ContentReports.customReason])
     }
@@ -99,7 +99,7 @@ class ContentReportRepositoryImplTest {
         }
 
         // when
-        val result = repository.countByContent(ContentReportType.PING_PONG_QUESTION, 10L)
+        val result = repository.countByContent(ContentReportType.THOUGHT, 10L)
 
         // then
         assertEquals(3L, result)
@@ -113,7 +113,7 @@ class ContentReportRepositoryImplTest {
         repository.create(contentReportDetail(reporterId, reportedUserId, contentId = 11L))
 
         // when
-        val result = repository.countByContent(ContentReportType.PING_PONG_QUESTION, 10L)
+        val result = repository.countByContent(ContentReportType.THOUGHT, 10L)
 
         // then
         assertEquals(0L, result)
@@ -134,7 +134,7 @@ class ContentReportRepositoryImplTest {
         )
 
         // when
-        val result = repository.countByContent(ContentReportType.PING_PONG_QUESTION, 10L)
+        val result = repository.countByContent(ContentReportType.THOUGHT, 10L)
 
         // then
         assertEquals(0L, result)
@@ -146,7 +146,7 @@ class ContentReportRepositoryImplTest {
         val notReportedContentId = 10L
 
         // when
-        val result = repository.countByContent(ContentReportType.PING_PONG_QUESTION, notReportedContentId)
+        val result = repository.countByContent(ContentReportType.THOUGHT, notReportedContentId)
 
         // then
         assertEquals(0L, result)
@@ -156,10 +156,10 @@ class ContentReportRepositoryImplTest {
     fun `같은 콘텐츠의 잠금을 다른 트랜잭션이 보유 중이면 잠금을 획득하지 못하고 대기한다`() = runTest {
         // given
         val result = newSuspendedTransaction {
-            repository.lockContent(ContentReportType.PING_PONG_QUESTION, 10L)
+            repository.lockContent(ContentReportType.THOUGHT, 10L)
 
             // when
-            lockContentInOtherTransaction(ContentReportType.PING_PONG_QUESTION, 10L)
+            lockContentInOtherTransaction(ContentReportType.THOUGHT, 10L)
         }
 
         // then
@@ -173,10 +173,10 @@ class ContentReportRepositoryImplTest {
     fun `다른 콘텐츠 ID의 잠금은 대기 없이 획득한다`() = runTest {
         // given
         val result = newSuspendedTransaction {
-            repository.lockContent(ContentReportType.PING_PONG_QUESTION, 10L)
+            repository.lockContent(ContentReportType.THOUGHT, 10L)
 
             // when
-            lockContentInOtherTransaction(ContentReportType.PING_PONG_QUESTION, 11L)
+            lockContentInOtherTransaction(ContentReportType.THOUGHT, 11L)
         }
 
         // then
@@ -187,7 +187,7 @@ class ContentReportRepositoryImplTest {
     fun `같은 ID라도 다른 콘텐츠 유형의 잠금은 대기 없이 획득한다`() = runTest {
         // given
         val result = newSuspendedTransaction {
-            repository.lockContent(ContentReportType.PING_PONG_QUESTION, 10L)
+            repository.lockContent(ContentReportType.THOUGHT, 10L)
 
             // when
             lockContentInOtherTransaction(ContentReportType.PING_PONG_ANSWER, 10L)
@@ -201,11 +201,11 @@ class ContentReportRepositoryImplTest {
     fun `잠금을 보유한 트랜잭션이 끝나면 같은 콘텐츠의 잠금을 획득한다`() = runTest {
         // given
         newSuspendedTransaction {
-            repository.lockContent(ContentReportType.PING_PONG_QUESTION, 10L)
+            repository.lockContent(ContentReportType.THOUGHT, 10L)
         }
 
         // when
-        val result = lockContentInOtherTransaction(ContentReportType.PING_PONG_QUESTION, 10L)
+        val result = lockContentInOtherTransaction(ContentReportType.THOUGHT, 10L)
 
         // then
         assertTrue(result.isSuccess)
@@ -234,9 +234,9 @@ class ContentReportRepositoryImplTest {
     private fun contentReportDetail(
         reporterId: UserId,
         reportedUserId: UserId,
-        contentType: ContentReportType = ContentReportType.PING_PONG_QUESTION,
+        contentType: ContentReportType = ContentReportType.THOUGHT,
         contentId: Long = 10L,
-        contentSnapshot: String = "질문 내용",
+        contentSnapshot: String = "생각 내용",
         // 기존 initData에서 생성된 신고 사유
         reasonId: ReportReasonId = ReportReasonId(1L),
         customReason: String? = null,

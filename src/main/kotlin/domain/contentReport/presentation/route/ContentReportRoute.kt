@@ -69,7 +69,7 @@ private fun RouteConfig.createContentReportDocs() {
         }
         code(HttpStatusCode.NotFound) {
             description = """
-                신고할 콘텐츠가 없거나 이미 숨김 처리된 경우 (`${ContentReportErrorCode.ContentNotFound.code}`)
+                신고할 콘텐츠가 없거나 이미 숨김 처리된 경우, 제거된 유형(`PING_PONG_*`)인 경우 (`${ContentReportErrorCode.ContentNotFound.code}`)
 
                 - UI 메시지: "삭제되었거나 볼 수 없는 글이에요."
             """.trimIndent()

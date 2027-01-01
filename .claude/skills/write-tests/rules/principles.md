@@ -8,13 +8,13 @@ Every test has the three sections, marked with the comments this repo uses: `// 
 
 ```kotlin
 @Test
-fun `질문 길이가 2200자를 초과하면 예외가 발생한다`() = runTest {
+fun `생각이 150자를 초과하면 예외가 발생한다`() = runTest {
     // given
-    val tooLongQuestion = "a".repeat(2201)
+    val tooLongContent = "a".repeat(151)
 
     // when, then
-    assertThrows<PingPongException.QuestionTooLongException> {
-        usecase(TestUserId, TestUserKeywordId, tooLongQuestion)
+    assertThrows<ThoughtContentValidationException> {
+        usecase(TestUserId, TestUserKeywordId, tooLongContent)
     }
 }
 ```
@@ -85,9 +85,9 @@ assertEquals(UserKeywordNotificationMessage.message(senderName = "홍길동"), c
 
 ```kotlin
 // then
-val saved = slot<PingPong>()
-coVerify(exactly = 1) { pingPongRepository.save(capture(saved)) }
-assertEquals("질문 내용", saved.captured.question)
+val saved = slot<ThoughtContent>()
+coVerify(exactly = 1) { thoughtRepository.create(TestUserKeywordId, TestUserId, capture(saved)) }
+assertEquals("생각 내용", saved.captured.value)
 ```
 
 ## 8. Test data

@@ -75,7 +75,7 @@ class SendNotificationUseCaseTest {
         val userId = UserId(1L)
         val command = NotificationCommand.personal(
             receiverId = userId,
-            notiType = NotificationType.PING_PONG_ANSWER,
+            notiType = NotificationType.THOUGHT,
             title = "새 답변",
             message = "작성자 님이 질문에 답변했어요.",
             refId = 3L,

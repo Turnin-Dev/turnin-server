@@ -9,10 +9,10 @@ import com.turnin.common.db.schema.Friends
 import com.turnin.common.db.schema.KeywordEntity
 import com.turnin.common.db.schema.Keywords
 import com.turnin.common.db.schema.Notifications
-import com.turnin.common.db.schema.PingPongs
 import com.turnin.common.db.schema.RefreshTokens
 import com.turnin.common.db.schema.ReportReasons
 import com.turnin.common.db.schema.Reports
+import com.turnin.common.db.schema.Thoughts
 import com.turnin.common.db.schema.UserEntity
 import com.turnin.common.db.schema.UserFcmTokens
 import com.turnin.common.db.schema.UserKeywordEntity
@@ -38,7 +38,6 @@ import com.turnin.domain.file.di.fileModule
 import com.turnin.domain.friend.di.friendModule
 import com.turnin.domain.keyword.di.keywordModule
 import com.turnin.domain.notification.di.notificationModule
-import com.turnin.domain.pingPong.di.pingPongModule
 import com.turnin.domain.report.di.reportModule
 import com.turnin.domain.thought.di.thoughtModule
 import com.turnin.domain.user.di.userModule
@@ -86,7 +85,6 @@ class AccountDeletionIntegrationTest : KoinTest {
                 accountModule,
                 notificationModule,
                 announcementModule,
-                pingPongModule,
                 thoughtModule,
                 infraModule,
                 batchModule,
@@ -125,11 +123,15 @@ class AccountDeletionIntegrationTest : KoinTest {
         insertUserKeyword(userId = targetId, keywordId = keyword.id.value)
         insertReport(reporterId = otherUser.id.value, reportedId = targetId)
         val otherUserKeywordId = insertUserKeywordAndReturnId(userId = otherUser.id.value, keywordId = keyword.id.value)
-        val pingPongId = insertPingPong(userKeywordId = otherUserKeywordId, questionerId = targetId)
-        insertPingPongReport(
+        val thoughtId = insertThought(
+            userKeywordId = otherUserKeywordId,
+            keywordId = keyword.id.value,
+            authorId = targetId,
+        )
+        insertThoughtReport(
             reporterId = otherUser.id.value,
             reportedUserId = targetId,
-            pingPongId = pingPongId,
+            thoughtId = thoughtId,
         )
 
         // when 1: 탈퇴 (SoftDelete)
@@ -150,11 +152,11 @@ class AccountDeletionIntegrationTest : KoinTest {
                     .empty(),
             )
 
-            // 핑퐁은 탈퇴 즉시 삭제되고, 핑퐁 신고 스냅샷은 남아있다.
+            // 탈퇴자가 남긴 생각은 탈퇴 즉시 삭제되고, 생각 신고 스냅샷은 남아있다.
             assertTrue(
-                PingPongs
+                Thoughts
                     .selectAll()
-                    .where { PingPongs.questionerId eq targetId }
+                    .where { Thoughts.authorId eq targetId }
                     .empty(),
             )
             assertFalse(
@@ -347,22 +349,24 @@ class AccountDeletionIntegrationTest : KoinTest {
                 }.id.value
         }
 
-    private suspend fun insertPingPong(userKeywordId: Long, questionerId: Long): Long = TestDatabaseFactory.dbQuery {
-        PingPongs.insertAndGetId {
-            it[PingPongs.userKeywordId] = EntityID(userKeywordId, UserKeywords)
-            it[PingPongs.questionerId] = EntityID(questionerId, Users)
-            it[question] = "질문 내용"
-        }.value
-    }
+    private suspend fun insertThought(userKeywordId: Long, keywordId: Long, authorId: Long): Long =
+        TestDatabaseFactory.dbQuery {
+            Thoughts.insertAndGetId {
+                it[Thoughts.userKeywordId] = EntityID(userKeywordId, UserKeywords)
+                it[Thoughts.keywordId] = EntityID(keywordId, Keywords)
+                it[Thoughts.authorId] = EntityID(authorId, Users)
+                it[content] = "생각 내용"
+            }.value
+        }
 
-    private suspend fun insertPingPongReport(reporterId: Long, reportedUserId: Long, pingPongId: Long) {
+    private suspend fun insertThoughtReport(reporterId: Long, reportedUserId: Long, thoughtId: Long) {
         TestDatabaseFactory.dbQuery {
             ContentReports.insert {
                 it[ContentReports.reporterId] = EntityID(reporterId, Users)
                 it[ContentReports.reportedUserId] = EntityID(reportedUserId, Users)
-                it[contentType] = ContentReportType.PING_PONG_QUESTION
-                it[contentId] = pingPongId
-                it[contentSnapshot] = "신고된 질문"
+                it[contentType] = ContentReportType.THOUGHT
+                it[contentId] = thoughtId
+                it[contentSnapshot] = "신고된 생각"
                 it[reasonId] = EntityID(1L, ReportReasons)
             }
         }

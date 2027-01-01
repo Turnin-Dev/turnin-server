@@ -11,8 +11,6 @@ import com.turnin.common.db.schema.Friends
 import com.turnin.common.db.schema.KeywordEntity
 import com.turnin.common.db.schema.NotificationEntity
 import com.turnin.common.db.schema.Notifications
-import com.turnin.common.db.schema.PingPongAnswers
-import com.turnin.common.db.schema.PingPongs
 import com.turnin.common.db.schema.RefreshTokens
 import com.turnin.common.db.schema.ReportReasons
 import com.turnin.common.db.schema.Reports
@@ -41,8 +39,6 @@ import com.turnin.domain.friend.infrastructure.repository.FriendRepositoryImpl
 import com.turnin.domain.notification.application.provider.NotificationDeletionSupportApi
 import com.turnin.domain.notification.infrastructure.repository.FcmTokenRepositoryImpl
 import com.turnin.domain.notification.infrastructure.repository.NotificationRepositoryImpl
-import com.turnin.domain.pingPong.application.provider.PingPongDeletionSupportApi
-import com.turnin.domain.pingPong.infrastructure.repository.PingPongRepositoryImpl
 import com.turnin.domain.thought.application.provider.ThoughtDeletionSupportApi
 import com.turnin.domain.thought.infrastructure.repository.ThoughtRepositoryImpl
 import com.turnin.domain.user.application.dto.toDto
@@ -89,7 +85,6 @@ class DeleteAccountUseCaseIntegrationTest {
             NotificationRepositoryImpl(),
             FcmTokenRepositoryImpl(),
         ),
-        pingPongDeletionSupportApi = PingPongDeletionSupportApi(PingPongRepositoryImpl()),
         thoughtDeletionSupportApi = ThoughtDeletionSupportApi(ThoughtRepositoryImpl()),
         announcementDeletionSupportApi = AnnouncementDeletionSupportApi(AnnouncementRepositoryImpl()),
     )
@@ -250,7 +245,6 @@ class DeleteAccountUseCaseIntegrationTest {
                 NotificationRepositoryImpl(),
                 FcmTokenRepositoryImpl(),
             ),
-            pingPongDeletionSupportApi = PingPongDeletionSupportApi(PingPongRepositoryImpl()),
             thoughtDeletionSupportApi = ThoughtDeletionSupportApi(ThoughtRepositoryImpl()),
             announcementDeletionSupportApi = AnnouncementDeletionSupportApi(AnnouncementRepositoryImpl()),
         )
@@ -312,60 +306,25 @@ class DeleteAccountUseCaseIntegrationTest {
     }
 
     @Test
-    fun `계정 삭제 시 사용자가 다른 게시물에 남긴 질문과 답변이 삭제된다`() = runTest {
+    fun `계정 삭제 시 신고된 생각의 신고 스냅샷은 유지된다`() = runTest {
         // given
         val user = insertUser("1", profileImageUrl = null)
         val owner = insertUser("2", profileImageUrl = null)
         val ownerUserKeyword = insertUserKeyword(owner.id.value)
-        val pingPongId = insertPingPong(userKeywordId = ownerUserKeyword.id.value, questionerId = user.id.value)
-        val answerId = insertPingPongAnswer(pingPongId)
-
-        // when
-        usecase(user.id.value)
-
-        // then
-        assertEquals(0L, countPingPongByIdForTest(pingPongId))
-        assertEquals(0L, countPingPongAnswerByIdForTest(answerId))
-    }
-
-    @Test
-    fun `계정 삭제 시 사용자의 신고된 게시물에 달린 핑퐁이 삭제된다`() = runTest {
-        // given: 신고된 게시물은 비활성화로 남으므로 CASCADE 없이 핑퐁이 삭제되어야 한다.
-        val user = insertUser("1", profileImageUrl = null)
-        val questioner = insertUser("2", profileImageUrl = null)
-        val userKeyword = insertUserKeyword(user.id.value)
-        insertUserKeywordReport(reporterId = questioner.id.value, userKeywordId = userKeyword.id.value)
-        val pingPongId = insertPingPong(userKeywordId = userKeyword.id.value, questionerId = questioner.id.value)
-        val answerId = insertPingPongAnswer(pingPongId)
-
-        // when
-        usecase(user.id.value)
-
-        // then
-        assertEquals(0L, countPingPongByIdForTest(pingPongId))
-        assertEquals(0L, countPingPongAnswerByIdForTest(answerId))
-    }
-
-    @Test
-    fun `계정 삭제 시 신고된 핑퐁의 신고 스냅샷은 유지된다`() = runTest {
-        // given
-        val user = insertUser("1", profileImageUrl = null)
-        val owner = insertUser("2", profileImageUrl = null)
-        val ownerUserKeyword = insertUserKeyword(owner.id.value)
-        val pingPongId = insertPingPong(userKeywordId = ownerUserKeyword.id.value, questionerId = user.id.value)
-        val contentReportId = insertPingPongReport(
+        val thoughtId = insertThought(userKeywordId = ownerUserKeyword.id.value, authorId = user.id.value)
+        val contentReportId = insertThoughtReport(
             reporterId = owner.id.value,
             reportedUserId = user.id.value,
-            pingPongId = pingPongId,
-            snapshot = "신고된 질문",
+            thoughtId = thoughtId,
+            snapshot = "신고된 생각",
         )
 
         // when
         usecase(user.id.value)
 
         // then
-        assertEquals(0L, countPingPongByIdForTest(pingPongId))
-        assertEquals("신고된 질문", findContentReportSnapshotForTest(contentReportId))
+        assertEquals(0L, countThoughtByIdForTest(thoughtId))
+        assertEquals("신고된 생각", findContentReportSnapshotForTest(contentReportId))
     }
 
     @Test
@@ -574,43 +533,20 @@ class DeleteAccountUseCaseIntegrationTest {
         Thoughts.selectAll().where { Thoughts.id eq thoughtId }.count()
     }
 
-    private suspend fun insertPingPong(userKeywordId: Long, questionerId: Long): Long = TestDatabaseFactory.dbQuery {
-        PingPongs.insertAndGetId {
-            it[PingPongs.userKeywordId] = EntityID(userKeywordId, UserKeywords)
-            it[PingPongs.questionerId] = EntityID(questionerId, Users)
-            it[question] = "질문 내용"
-        }.value
-    }
-
-    private suspend fun insertPingPongAnswer(pingPongId: Long): Long = TestDatabaseFactory.dbQuery {
-        PingPongAnswers.insertAndGetId {
-            it[PingPongAnswers.pingPongId] = EntityID(pingPongId, PingPongs)
-            it[answer] = "답변 내용"
-        }.value
-    }
-
-    private suspend fun insertPingPongReport(
+    private suspend fun insertThoughtReport(
         reporterId: Long,
         reportedUserId: Long,
-        pingPongId: Long,
+        thoughtId: Long,
         snapshot: String,
     ): Long = TestDatabaseFactory.dbQuery {
         ContentReports.insertAndGetId {
             it[ContentReports.reporterId] = EntityID(reporterId, Users)
             it[ContentReports.reportedUserId] = EntityID(reportedUserId, Users)
-            it[contentType] = ContentReportType.PING_PONG_QUESTION
-            it[contentId] = pingPongId
+            it[contentType] = ContentReportType.THOUGHT
+            it[contentId] = thoughtId
             it[contentSnapshot] = snapshot
             it[reasonId] = EntityID(1L, ReportReasons)
         }.value
-    }
-
-    private suspend fun countPingPongByIdForTest(pingPongId: Long): Long = TestDatabaseFactory.dbQuery {
-        PingPongs.selectAll().where { PingPongs.id eq pingPongId }.count()
-    }
-
-    private suspend fun countPingPongAnswerByIdForTest(answerId: Long): Long = TestDatabaseFactory.dbQuery {
-        PingPongAnswers.selectAll().where { PingPongAnswers.id eq answerId }.count()
     }
 
     private suspend fun findContentReportSnapshotForTest(contentReportId: Long): String? =

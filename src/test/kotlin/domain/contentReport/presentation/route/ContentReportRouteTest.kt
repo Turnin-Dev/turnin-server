@@ -49,7 +49,7 @@ class ContentReportRouteTest {
         testPostEndpoint(
             endpoint = route.ROUTE,
             requestBody = CreateContentReportRequest(
-                contentType = ContentReportType.PING_PONG_ANSWER,
+                contentType = ContentReportType.THOUGHT,
                 contentId = 20L,
                 reasonId = 3L,
                 customReason = "기타 사유",
@@ -66,7 +66,7 @@ class ContentReportRouteTest {
                     usecase.create(
                         UserId(1L),
                         ContentReportDto(
-                            contentType = ContentReportType.PING_PONG_ANSWER,
+                            contentType = ContentReportType.THOUGHT,
                             contentId = 20L,
                             reasonId = 3L,
                             customReason = "기타 사유",
@@ -250,7 +250,7 @@ class ContentReportRouteTest {
 
     companion object {
         private val TestCreateContentReportRequest = CreateContentReportRequest(
-            contentType = ContentReportType.PING_PONG_QUESTION,
+            contentType = ContentReportType.THOUGHT,
             contentId = 10L,
             reasonId = 1L,
         )

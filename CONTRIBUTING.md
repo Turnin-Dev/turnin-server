@@ -14,7 +14,7 @@
 한국어 + Conventional Commits 접두사 (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `chore(deps):`)
 
 ```
-feat: 핑퐁 답변 작성 기능 추가
+feat: 다양한 생각 작성 기능 추가
 ```
 
 ## 용어
@@ -31,7 +31,7 @@ feat: 핑퐁 답변 작성 기능 추가
 
 1. Value Object / 도메인 모델로의 매핑은 **application** 계층에서 한다. (Primitive → Value Object, 입력 DTO → 도메인 모델)
 2. DB 스키마 변경은 Flyway 마이그레이션(`src/main/resources/db/migration/V{n}__*.sql`)으로만 한다.
-3. API 문서의 에러 상태 코드마다 **발생 상황, 에러 코드, UI 메시지**(`- UI 메시지: "..."`)를 적는다. (예시: `PingPongRoute.kt`의 `createPingPongAnswerDocs()`)
+3. API 문서의 에러 상태 코드마다 **발생 상황, 에러 코드, UI 메시지**(`- UI 메시지: "..."`)를 적는다. (예시: `ThoughtRoute.kt`의 `createThoughtDocs()`)
 4. 운영 서버 사양이 작으므로 쿼리 수를 최소화하고, 인덱스와 페이지네이션을 고려한다.
 
 ## 로그 규칙
